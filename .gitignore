@@ -1,0 +1,86 @@
+# ==============================================================================
+# Explorador Espacial — .gitignore
+# Stack: Godot 4.7.2 (.NET / C# net8.0), xUnit, Visual Studio / VS Code, Python 3.12
+# ==============================================================================
+
+# --- Godot 4 Engine ---
+.godot/
+*.translation
+export_presets.cfg
+export.cfg
+override.cfg
+*.import.tmp
+
+# --- .NET / C# / MSBuild ---
+bin/
+obj/
+[Bb]uild/
+[Bb]uilds/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.nupkg
+*.snupkg
+project.lock.json
+project.fragment.lock.json
+artifacts/
+TestResults/
+coverage/
+*.trx
+*.coverage
+*.coveragexml
+*.nettrace
+*.speedscope.json
+
+# --- IDEs (Visual Studio 2022/2026, VS Code, Rider) ---
+.vs/
+.idea/
+*.DotSettings.user
+.vscode/*
+!.vscode/extensions.json
+!.vscode/tasks.json
+!.vscode/launch.json.example
+!.vscode/settings.json
+
+# --- Python 3.12 (tools/ LOLA + Horizon-Map pipeline) ---
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# --- Datos crudos pesados LRO LOLA / temporales de pipeline ---
+tools/raw_data/
+tools/cache/
+*.tif.aux.xml
+*.img.tmp
+
+# --- Arte 3D / Audio temporales ---
+*.blend1
+*.blend2
+*.kra~
+*.aup3-wal
+*.aup3-shm
+
+# --- OS / Windows / Logs / Temporales ---
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.DS_Store
+*.log
+*.tmp
+*.bak
+*.swp
+*~
