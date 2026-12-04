@@ -105,7 +105,25 @@ Elegí **una sola opción** principal:
    ```
    > [!WARNING]
    > **❌ PROHIBIDO instalar `neikeq.godot-csharp-vscode`:** es una extensión obsoleta de **Godot 3.x (Mono)** que rompe compilación y debugging en Godot 4 `.NET`.
-2. Creá `.vscode/tasks.json` (compila la solución con `dotnet build`) y `.vscode/launch.json` (tipo `coreclr`, apuntando al `.exe` GUI, nunca `_console.exe`):
+2. Creá `.vscode/tasks.json` (compila `GodotGame` con `dotnet build` antes de depurar):
+   ```json
+   {
+     "version": "2.0.0",
+     "tasks": [
+       {
+         "label": "build-godot-game",
+         "command": "dotnet",
+         "type": "process",
+         "args": [
+           "build",
+           "${workspaceFolder}/src/GodotGame/GodotGame.csproj"
+         ],
+         "problemMatcher": "$msCompile"
+       }
+     ]
+   }
+   ```
+3. Creá `.vscode/launch.json` (tipo `coreclr`, apuntando al `.exe` GUI, nunca `_console.exe`):
    ```json
    {
      "version": "0.2.0",
@@ -252,7 +270,7 @@ Contenido recomendado para `.gitattributes` al ejecutar `EE-002`:
 | Parámetro físico | Modo `1:1 Realista` | Modo `1:5 Calibrado` (Por defecto) | Propósito de diseño |
 | :--- | :---: | :---: | :--- |
 | Factor de escala planetaria $S$ | `1,0` | **`5,0`** | Radios $R / S$, parámetro gravitatorio $\mu / S^2$, velocidades $v / \sqrt{S}$, gravedad superficial $g_0$ intacta (`9,81` / `1,625 m/s²`). |
-| Radio terrestre $R_T$ / lunar $R_L$ | `6.371 km` / `1.737,4 km` | **`1.274,2 km`** / **`347,5 km`** *(o `351 km` estilo Droo)* | Ascenso ágil (~3–4 min) sin perder curvatura orbital. |
+| Radio terrestre $R_T$ / lunar $R_L$ | `6.371 km` / `1.737,4 km` | **`1.274,2 km`** / **`347,5 km`** | Ascenso ágil (~3–4 min) sin perder curvatura orbital. |
 | Factor de altura atmosférica $k_{\text{atm}}$ | `1,00×` (tope `84,85 km` / `100 km`) | **`0,78×`** *(rango `0,75–0,80×`, tope `~66–75 km`)* | Elimina atmósfera burbuja y conserva un giro gravitatorio realista. |
 | Penalización fracción estructural seca $k_\varepsilon$ | `1,00×` ($\varepsilon$ real) | **`2,20×–2,50×`** *(calibrado en test `xUnit`)* | Mantiene SSTO imposible en 1:5 y exige 2 etapas para LEO y 3–4 etapas + Al-Li 2195 + Hydrolox para Ascenso Directo lunar. |
 | Factor de ajuste $I_{sp}$ *(opcional complementario)* | `1,00×` | `1,00×` *(o `~0,65×` si se combina con menor $k_\varepsilon$)* | Elegir y congelar una única combinación limpia validada en `ScalingLaws1To5Tests.cs`. |

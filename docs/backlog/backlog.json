@@ -334,7 +334,7 @@
       "acceptance_criteria": [
         "100% de los tests en SimCore.Tests pasan en verde mediante dotnet test (< 1 s de ejecución).",
         "Captura de perfilado .NET GC en VS 2026 / dotnet-trace confirma asignaciones nulas o despreciables por tick en _IntegrateForces.",
-        "Checklist completo de los 5 criterios de salida de Fase 0 aprobado y registrado en docs/."
+        "Checklist completo de los 5 criterios macro de salida de Fase 0 desglosados en los 10 puntos verificables de SPRINT_0_DETALLADO.md (sección 8) aprobado y registrado en docs/."
       ],
       "sprint": "Sprint 0",
       "milestone": "M0 — Fase 0: Fundamentos, SimCore net8.0 y Go/No-Go #1",

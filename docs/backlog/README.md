@@ -76,13 +76,13 @@ powershell -ExecutionPolicy Bypass -File .\scripts\github\sync_to_github.ps1 -Dr
 powershell -ExecutionPolicy Bypass -File .\scripts\github\sync_to_github.ps1 -Visibility private
 ```
 
-*(Si preferís repositorio público, usá `-Visibility public`. El script es **100 % idempotente**: si lo corrés de nuevo tras editar `backlog.json`, actualiza labels/milestones/issues/campos existentes sin crear duplicados.)*
+*(Si preferís repositorio público, usá `-Visibility public`. El script es **100 % idempotente y no destructivo**: si lo corrés de nuevo tras editar `backlog.json`, actualiza labels, milestones, issues y los campos `Sprint`, `Prioridad` y `Estimación` sin crear duplicados, **preservando el campo `Estado`** de las tarjetas que ya hayas movido a `In Progress`/`In Review`/`Done`. Si alguna vez querés forzar el reseteo de `Estado` desde `backlog.json`, pasá explícitamente `-ResetStatus`.)*
 
 ### Qué realiza automáticamente el script
-1. Verifica `gh`, autenticación activa y presencia del scope `project`.
-2. Comprueba `git remote -v`; si no existe `origin`, crea `ExploradorEspacial` en tu cuenta de GitHub (`gh repo create ExploradorEspacial --private --source=. --remote=origin`).
+1. Verifica `gh`, autenticación activa y presencia exacta del scope `project` en `Token scopes` (sin confundirlo con `read:project`).
+2. Comprueba `git remote -v`; si no existe `origin`, crea `ExploradorEspacial` (respetando `-Owner` si se especifica) en GitHub (`gh repo create <owner>/ExploradorEspacial --private --source=. --remote=origin`).
 3. Crea o actualiza las **30 labels** definidas en `backlog.json`.
 4. Crea o actualiza los **7 milestones** (`M0`..`M5`) sin duplicarlos.
 5. Crea o actualiza los **64 issues** (`EE-001`..`EE-064`), emparejándolos por su prefijo `[EE-XXX]`, con cuerpo completo en Markdown (descripción, criterios de aceptación en checkboxes, dependencias, estimación y story points), labels y milestone.
-6. Crea o reutiliza el GitHub Project v2 **`ExploradorEspacial — Roadmap & Backlog`**, configura los 4 campos (`Sprint`, `Prioridad`, `Estado`, `Estimación`), vincula cada issue al proyecto y asigna sus valores de campo.
+6. Crea o reutiliza el GitHub Project v2 **`ExploradorEspacial — Roadmap & Backlog`**, lo vincula a la pestaña *Projects* del repositorio (`gh project link`), configura los 4 campos (`Sprint`, `Prioridad`, `Estado`, `Estimación`), agrega los issues al proyecto y asigna sus valores de campo (asignando `Estado` solo a ítems nuevos salvo `-ResetStatus`).
 7. Hace `git push -u origin main` y muestra las URLs finales del repositorio y del Project.

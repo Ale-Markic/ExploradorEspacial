@@ -27,6 +27,9 @@
 .PARAMETER Owner
     Usuario u organizacion de GitHub propietaria del repositorio/Project. Si se omite, se autodetecta.
 
+.PARAMETER ResetStatus
+    Si se especifica, sobrescribe el campo 'Estado' de los items ya existentes en el Project v2 con el valor de backlog.json. Por defecto preserva el estado actual de las tarjetas ya creadas (idempotencia no destructiva).
+
 .EXAMPLE
     powershell -ExecutionPolicy Bypass -File .\scripts\github\sync_to_github.ps1 -DryRun
 
@@ -42,13 +45,16 @@ param(
 
     [string]$BacklogPath = "",
 
-    [string]$Owner = ""
+    [string]$Owner = "",
+
+    [switch]$ResetStatus
 )
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
-# Forzar salida UTF-8 en consola para acentos y simbolos (Delta-v, em-dash, etc.)
+# Forzar salida UTF-8 en consola y pipes para acentos y simbolos (Delta-v, em-dash, etc.)
+$OutputEncoding = New-Object System.Text.UTF8Encoding($false)
 try {
     [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 } catch {
@@ -227,7 +233,7 @@ $isAuthenticated = ($authResult.ExitCode -eq 0)
 $hasProjectScope = $false
 
 if ($isAuthenticated) {
-    if ($authResult.Output -match "(?i)\bproject\b") {
+    if ($authResult.Output -match "(?mi)Token scopes:.*(?<![:\w-])project(?![:\w-])") {
         $hasProjectScope = $true
     }
 }
@@ -299,11 +305,16 @@ try {
     }
 
     if (-not $hasOrigin) {
+        $repoCreateTarget = $repoName
+        if ((-not [string]::IsNullOrWhiteSpace($Owner)) -and ($Owner -ne "<TU_USUARIO_GITHUB>")) {
+            $repoCreateTarget = $repoFullName
+        }
+
         if ($DryRun) {
-            Write-Info "[DRY-RUN] Crearía repositorio: gh repo create $repoName --$Visibility --source=. --remote=origin"
+            Write-Info "[DRY-RUN] Crearía repositorio: gh repo create $repoCreateTarget --$Visibility --source=. --remote=origin"
         } else {
-            Write-Info "Creando repositorio remoto '$repoFullName' (--$Visibility)..."
-            $null = Invoke-Gh -GhExe $ghExe -Arguments @("repo", "create", $repoName, "--$Visibility", "--source=.", "--remote=origin")
+            Write-Info "Creando repositorio remoto '$repoCreateTarget' (--$Visibility)..."
+            $null = Invoke-Gh -GhExe $ghExe -Arguments @("repo", "create", $repoCreateTarget, "--$Visibility", "--source=.", "--remote=origin")
             $originUrl = (& git remote get-url origin 2>$null)
             $detectedFull = Get-RepoFullNameFromRemote -RemoteUrl $originUrl
             if (-not [string]::IsNullOrWhiteSpace($detectedFull)) {
@@ -502,7 +513,10 @@ try {
                         $createArgs.Add($l)
                     }
                     $createRes = Invoke-Gh -GhExe $ghExe -Arguments ($createArgs.ToArray())
-                    $issueUrl = ($createRes.Output -split "`n" | Where-Object { $_ -match "^https://" } | Select-Object -Last 1).Trim()
+                    $urlMatch = $createRes.Output -split "`n" | Where-Object { $_ -match "^https://" } | Select-Object -Last 1
+                    if ($null -ne $urlMatch) {
+                        $issueUrl = $urlMatch.Trim()
+                    }
                     $issCreated++
                 }
 
@@ -535,6 +549,7 @@ try {
 
     if ($DryRun) {
         Write-Info "[DRY-RUN] Buscaría o crearía Project v2 '$projectTitle' bajo owner '$Owner'."
+        Write-Info "[DRY-RUN] Vincularía el Project v2 a la pestaña Projects del repositorio: gh project link <N> --owner $Owner --repo $repoName"
         foreach ($pf in $projectFields) {
             if ($pf.data_type -eq "SINGLE_SELECT") {
                 Write-Info "[DRY-RUN] Campo SINGLE_SELECT '$($pf.name)' con $($pf.options.Count) opciones."
@@ -542,7 +557,11 @@ try {
                 Write-Info "[DRY-RUN] Campo $($pf.data_type) '$($pf.name)'."
             }
         }
-        Write-Info "[DRY-RUN] Vincularía $($syncedIssues.Count) issues al Project y asignaría Sprint, Prioridad, Estado y Estimación."
+        $statusPolicy = "solo en ítems nuevos (preserva tarjetas existentes)"
+        if ($ResetStatus) {
+            $statusPolicy = "en TODOS los ítems (-ResetStatus activo)"
+        }
+        Write-Info "[DRY-RUN] Vincularía $($syncedIssues.Count) issues al Project y asignaría Sprint, Prioridad, Estimación y Estado ($statusPolicy)."
     } else {
         $projListRes = Invoke-Gh -GhExe $ghExe -Arguments @("project", "list", "--owner", $Owner, "--format", "json", "--limit", "100")
         $projListObj = $projListRes.Output | ConvertFrom-Json
@@ -570,8 +589,18 @@ try {
             Write-Ok "Project creado (#$projectNumber): $projectUrl"
         }
 
+        # Vincular Project v2 al repositorio (pestaña Projects) de forma idempotente
+        $linkRes = Invoke-Gh -GhExe $ghExe -Arguments @("project", "link", [string]$projectNumber, "--owner", $Owner, "--repo", $repoName) -AllowFailure
+        if ($linkRes.ExitCode -eq 0) {
+            Write-Ok "Project #$projectNumber vinculado al repositorio '$repoFullName'."
+        } elseif ($linkRes.Output -match "(?i)already linked") {
+            Write-Info "Project #$projectNumber ya estaba vinculado al repositorio '$repoFullName'."
+        } else {
+            Write-Warn "No se pudo vincular Project #$projectNumber al repositorio '$repoFullName': $($linkRes.Output)"
+        }
+
         # Listar campos actuales y crear los que falten
-        $fieldListRes = Invoke-Gh -GhExe $ghExe -Arguments @("project", "field-list", [string]$projectNumber, "--owner", $Owner, "--format", "json")
+        $fieldListRes = Invoke-Gh -GhExe $ghExe -Arguments @("project", "field-list", [string]$projectNumber, "--owner", $Owner, "--limit", "100", "--format", "json")
         $fieldListObj = $fieldListRes.Output | ConvertFrom-Json
         $existingFieldsByName = @{}
         if ($null -ne $fieldListObj.fields) {
@@ -606,7 +635,7 @@ try {
         }
 
         # Releer campos con IDs de campo y opciones actualizados
-        $fieldListRes = Invoke-Gh -GhExe $ghExe -Arguments @("project", "field-list", [string]$projectNumber, "--owner", $Owner, "--format", "json")
+        $fieldListRes = Invoke-Gh -GhExe $ghExe -Arguments @("project", "field-list", [string]$projectNumber, "--owner", $Owner, "--limit", "100", "--format", "json")
         $fieldListObj = $fieldListRes.Output | ConvertFrom-Json
         $fieldsMap = @{}
         foreach ($ef in @($fieldListObj.fields)) {
@@ -622,18 +651,23 @@ try {
             }
         }
 
-        # Listar items ya presentes en el Project para evitar duplicados
+        # Listar items ya presentes en el Project para evitar duplicados (seguro con DraftIssues bajo StrictMode)
         $itemListRes = Invoke-Gh -GhExe $ghExe -Arguments @("project", "item-list", [string]$projectNumber, "--owner", $Owner, "--limit", "500", "--format", "json")
         $itemListObj = $itemListRes.Output | ConvertFrom-Json
         $existingItemsByUrl = @{}
-        if ($null -ne $itemListObj.items) {
+        if (($null -ne $itemListObj) -and ($null -ne $itemListObj.PSObject.Properties["items"]) -and ($null -ne $itemListObj.items)) {
             foreach ($it in @($itemListObj.items)) {
-                if (($null -ne $it.content) -and (-not [string]::IsNullOrWhiteSpace($it.content.url))) {
-                    $existingItemsByUrl[$it.content.url] = $it.id
+                $contentProp = $it.PSObject.Properties["content"]
+                if (($null -ne $contentProp) -and ($null -ne $contentProp.Value)) {
+                    $urlProp = $contentProp.Value.PSObject.Properties["url"]
+                    if (($null -ne $urlProp) -and (-not [string]::IsNullOrWhiteSpace([string]$urlProp.Value))) {
+                        $existingItemsByUrl[[string]$urlProp.Value] = $it.id
+                    }
                 }
             }
         }
 
+        $numberFieldDef = $projectFields | Where-Object { $_.data_type -eq "NUMBER" } | Select-Object -First 1
         $itemsAdded = 0
         $itemsUpdated = 0
         foreach ($entry in $syncedIssues) {
@@ -645,6 +679,7 @@ try {
             }
 
             $itemId = ""
+            $isNewItem = $false
             if ($existingItemsByUrl.ContainsKey($issUrl)) {
                 $itemId = $existingItemsByUrl[$issUrl]
                 $itemsUpdated++
@@ -652,15 +687,17 @@ try {
                 $addRes = Invoke-Gh -GhExe $ghExe -Arguments @("project", "item-add", [string]$projectNumber, "--owner", $Owner, "--url", $issUrl, "--format", "json")
                 $addedObj = $addRes.Output | ConvertFrom-Json
                 $itemId = $addedObj.id
+                $isNewItem = $true
                 $itemsAdded++
             }
 
-            # Asignar los 4 campos custom (Sprint, Prioridad, Estado, Estimación)
-            $singleSelectPairs = @(
-                @{ Field = "Sprint"; Value = $iss.sprint },
-                @{ Field = "Prioridad"; Value = $iss.priority },
-                @{ Field = "Estado"; Value = $iss.status }
-            )
+            # Asignar campos custom (Sprint y Prioridad siempre; Estado solo en items nuevos salvo -ResetStatus)
+            $singleSelectPairs = New-Object System.Collections.Generic.List[hashtable]
+            $singleSelectPairs.Add(@{ Field = "Sprint"; Value = $iss.sprint })
+            $singleSelectPairs.Add(@{ Field = "Prioridad"; Value = $iss.priority })
+            if ($isNewItem -or $ResetStatus) {
+                $singleSelectPairs.Add(@{ Field = "Estado"; Value = $iss.status })
+            }
 
             foreach ($pair in $singleSelectPairs) {
                 $fname = $pair.Field
@@ -678,14 +715,14 @@ try {
                 }
             }
 
-            $numberFieldDef = $projectFields | Where-Object { $_.data_type -eq "NUMBER" } | Select-Object -First 1
             if (($null -ne $numberFieldDef) -and ($fieldsMap.ContainsKey($numberFieldDef.name))) {
+                $hoursInvariant = [System.Convert]::ToString($iss.estimate_hours, [System.Globalization.CultureInfo]::InvariantCulture)
                 $null = Invoke-Gh -GhExe $ghExe -Arguments @(
                     "project", "item-edit",
                     "--id", $itemId,
                     "--project-id", $projectId,
                     "--field-id", $fieldsMap[$numberFieldDef.name].Id,
-                    "--number", [string]$iss.estimate_hours
+                    "--number", $hoursInvariant
                 )
             }
         }
