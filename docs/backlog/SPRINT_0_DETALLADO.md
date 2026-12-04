@@ -1,10 +1,13 @@
 # Sprint 0 Detallado — Fase 0: Entorno, Arquitectura 100 % C#, `SimCore` (`net8.0`), Calibración 1:5 y `Go/No-Go #1`
 
 > **Proyecto:** Explorador Espacial  
+> **Épica:** `EP-01` — Cimientos de Ingeniería, `SimCore` `net8.0` y Calibración Física 1:5  
+> **Features incluidas:** `FEAT-01` (Entorno y Solución), `FEAT-02` (`SimCore` 1:1 y 1:5), `FEAT-03` (Persistencia, Vertical Slice, QA y `Go/No-Go #1`)  
 > **Milestone:** `M0 — Fase 0: Fundamentos, SimCore net8.0 y Go/No-Go #1`  
-> **Estimación planificada:** **124 h** *(rango del informe: 100–150 h — ~2 a 3 meses part-time neto a 10–12 h/sem, o ~3,5 semanas full-time)*  
-> **Issues incluidos:** `EE-001` a `EE-010` (10 issues `P0`, estado inicial `Ready`)  
-> **Regla de oro del Sprint 0:** **Cero arte 3D, cero VAB, cero LOLA y cero Base Lunar.** En el Sprint 0 demostramos con matemática verificada (`dotnet test`) y un cohete caja en Godot 4.7.2 que las ecuaciones 1:1 y 1:5, el propagador orbital, Jolt Physics y *Krakensbane* son sólidos como una roca antes de invertir 1.000+ horas en el juego.
+> **Estimación planificada:** **134 h** *(rango del informe: 100–150 h; incluye **10 h de QA explícita** `QA-001` — ~2,8 meses part-time neto a 11 h/sem, o ~3,8 semanas full-time)*  
+> **Ítems incluidos (11 `P0`, estado `Ready`):** `TECH-001`..`TECH-007`, `SPIKE-001`, `US-001`, `QA-001`, `GATE-01`  
+> **Estándares de calidad aplicables:** Ver **DoR**, **DoD** y política de QA en [`DOR_Y_DOD.md`](./DOR_Y_DOD.md).  
+> **Regla de oro del Sprint 0:** **Cero arte 3D, cero VAB, cero LOLA y cero Base Lunar.** En el Sprint 0 demostramos con matemática verificada (`dotnet test`), QA formal (`QA-001`) y un cohete caja en Godot 4.7.2 que las ecuaciones 1:1 y 1:5, el propagador orbital, Jolt Physics y *Krakensbane* son sólidos como una roca antes de invertir 1.000+ horas en el juego.
 
 ---
 
@@ -19,7 +22,7 @@ Este Sprint 0 está calibrado específicamente para el hardware y software ya au
 | **RAM** | **16 GB** (15,79 GB útiles) | **Disciplina de memoria:** cerrar navegador pesado/Blender al depurar VS 2026 + Godot. |
 | **GPU** | NVIDIA RTX 3050 (**6 GB VRAM**, Driver 610.88, Vulkan 1.4.341) | Mantener techo de VRAM; usar Viewport Único Reverse-Z primero. |
 | **Disco `C:`** | 149,6 GB libres de 930,5 GB | El stack de Sprint 0 ocupa **< 3 GB**. |
-| **Git + Git LFS** | Git `2.55.0.windows.5` + Git LFS `3.7.1` ✅ | Configurar `.gitattributes` al inicializar la solución (`EE-002`). |
+| **Git + Git LFS** | Git `2.55.0.windows.5` + Git LFS `3.7.1` ✅ | Configurar `.gitattributes` al inicializar la solución (`TECH-002`). |
 | **GitHub CLI (`gh`)** | `gh 2.106.1` instalado en `C:\Program Files\GitHub CLI\gh.exe` ✅ | Autenticar 1 vez en la mañana con `gh auth login -s project` y correr `sync_to_github.ps1`. |
 | **`.NET SDK`** | `.NET 10.0.401` instalado ✅ *(falta runtime/SDK 8.0)* | **Instalar `.NET 8.0 SDK (LTS)`** (obligatorio para `hostfxr` de Godot 4.7.2). |
 | **Godot Engine** | Pendiente ❌ | **Descargar y descomprimir `Godot_v4.7.2-stable_mono_win64.zip`**. |
@@ -32,7 +35,7 @@ Este Sprint 0 está calibrado específicamente para el hardware y software ya au
 
 > **Shell de referencia:** Windows PowerShell 5.1 (los comandos abajo están escritos sin operadores bash `&&`/`||`).
 
-### Paso 2.1 — Instalar `.NET 8.0 SDK (LTS)` (`EE-001`)
+### Paso 2.1 — Instalar `.NET 8.0 SDK (LTS)` (`TECH-001`)
 
 Godot 4.7.2 `.NET` carga el host `.NET 8.0` (`hostfxr`). Aunque esta PC ya tiene `.NET 10.0.401`, ambos SDKs conviven limpiamente lado a lado:
 
@@ -54,7 +57,7 @@ dotnet --list-sdks
 
 *(Nota de migración futura: cuando se publique **`Godot 4.8.1-stable`** con `.NET 10` nativo y `Trail3D`, bastará con cambiar `<TargetFramework>net8.0</TargetFramework>` a `net10.0` en `SimCore.csproj`, `SimCore.Tests.csproj` y `GodotGame.csproj`.)*
 
-### Paso 2.2 — Instalar Godot 4.7.2 Edición `.NET` (`EE-001`)
+### Paso 2.2 — Instalar Godot 4.7.2 Edición `.NET` (`TECH-001`)
 
 1. Descargá **`Godot_v4.7.2-stable_mono_win64.zip`** desde `https://godotengine.org/download/windows/`.
 2. Descomprimilo en una ruta corta sin espacios ni acentos:
@@ -74,7 +77,7 @@ dotnet --list-sdks
 >
 > El ejecutable `_console.exe` es un *wrapper* que lanza el proceso real de Godot como hijo. Si tu IDE apunta a `_console.exe`, el debugger se adjunta al *wrapper* y **ningún breakpoint C# va a frenar jamás**.
 
-### Paso 2.3 — Configurar IDE y Debugging C# (`EE-001`)
+### Paso 2.3 — Configurar IDE y Debugging C# (`TECH-001`)
 
 Elegí **una sola opción** principal:
 
@@ -143,7 +146,7 @@ Elegí **una sola opción** principal:
    }
    ```
 
-### Paso 2.4 — Verificación del Primer Breakpoint (`EE-001`)
+### Paso 2.4 — Verificación del Primer Breakpoint (`TECH-001`)
 1. Creá una escena temporal `TestBoot.tscn` con un `Node` y script `TestBoot.cs`.
 2. Colocá un breakpoint dentro de `public override void _Ready()`.
 3. Lanzá desde VS 2026 (`F5`) o VS Code (`F5`).
@@ -158,7 +161,7 @@ Elegí **una sola opción** principal:
 
 ---
 
-## 3. Inicialización de la Solución `ExploradorEspacial.sln` (`EE-002`)
+## 3. Inicialización de la Solución `ExploradorEspacial.sln` (`TECH-002`)
 
 ### 3.1 Estructura de carpetas objetivo
 
@@ -166,7 +169,7 @@ Elegí **una sola opción** principal:
 ExploradorEspacial/
 ├── ExploradorEspacial.sln
 ├── .gitignore                        # Ya creado y commiteado
-├── .gitattributes                    # A crear en EE-002 (Git LFS)
+├── .gitattributes                    # A crear en TECH-002 (Git LFS)
 ├── src/
 │   ├── SimCore/                      # Class Library C# pura (<TargetFramework>net8.0</TargetFramework>)
 │   │   ├── SimCore.csproj            # CERO dependencias de Godot
@@ -239,13 +242,13 @@ Verificá estos parámetros exactos en `src\GodotGame\project.godot`:
 - `physics/jolt_physics_3d/limits/max_linear_velocity=5000.0` *(crítico: el valor por defecto `500.0` frena artificialmente etapas descartadas en vuelo supersónico)*.
 - `physics/common/physics_ticks_per_second=60` *(paso fijo determinista para `_PhysicsProcess` / `_IntegrateForces`)*.
 
-### 3.4 Configuración de Git LFS (`.gitattributes` en `EE-002`)
+### 3.4 Configuración de Git LFS (`.gitattributes` en `TECH-002`)
 
 ```powershell
 git lfs install
 ```
 
-Contenido recomendado para `.gitattributes` al ejecutar `EE-002`:
+Contenido recomendado para `.gitattributes` al ejecutar `TECH-002`:
 ```gitattributes
 *.glb filter=lfs diff=lfs merge=lfs -text
 *.ktx2 filter=lfs diff=lfs merge=lfs -text
@@ -258,7 +261,7 @@ Contenido recomendado para `.gitattributes` al ejecutar `EE-002`:
 
 ---
 
-## 4. Calibración de Leyes de Escalado 1:5 (`EE-003`, `EE-004`, `EE-005`)
+## 4. Calibración de Leyes de Escalado 1:5 (`TECH-003`, `TECH-004`, `TECH-005`)
 
 > **Por qué esto es el corazón del Sprint 0:** Si reducís la Tierra y la Luna a escala **1:5** ($R_T = 1.274\text{ km}$, $v_{\text{LEO}} \approx 3.406\text{ m/s}$) dejando intactas las propiedades 1:1 reales, el juego **colapsa físicamente**:
 > 1. Un cohete de 1 sola etapa con tanques pesados de acero 301 ($\varepsilon = 0{,}12$) llega a órbita ($MR = 4{,}77 < 8{,}33$), matando las etapas múltiples, el Al-Li 2195 y el Hydrolox.
@@ -299,7 +302,7 @@ Contenido recomendado para `.gitattributes` al ejecutar `EE-002`:
 
 ---
 
-## 5. Esquemas JSON v1 (`EE-007`)
+## 5. Esquemas JSON v1 (`TECH-007`)
 
 ### 5.1 Regla crítica de persistencia: `OrbitalState` vs `SurfaceState`
 
@@ -358,7 +361,7 @@ Una nave posada sobre un planeta o luna rotante **jamás** se guarda como vector
 
 ### 5.2 Esquema de definición de nave JSON v1 (Fases 0 y 1, pre-VAB)
 
-Este mismo contrato es el que producirá `VabPartGraph` en Fase 2 (`EE-032`), evitando reescrituras:
+Este mismo contrato es el que producirá `VabPartGraph` en Fase 2 (`TECH-017`), evitando reescrituras:
 
 ```json
 {
@@ -450,7 +453,7 @@ Este mismo contrato es el que producirá `VabPartGraph` en Fase 2 (`EE-032`), ev
 
 ---
 
-## 6. ADRs Fundacionales a Formalizar en Sprint 0 (`EE-002` y `EE-008`)
+## 6. ADRs Fundacionales a Formalizar en Sprint 0 (`TECH-002` y `SPIKE-001`)
 
 Cada ADR vivirá en `docs/adr/ADR-00X-*.md` con formato ligero (*Contexto / Decisión / Consecuencias / Revisión*):
 
@@ -465,38 +468,39 @@ Cada ADR vivirá en `docs/adr/ADR-00X-*.md` con formato ligero (*Contexto / Deci
 
 ---
 
-## 7. Secuencia de Ejecución del Sprint 0 (Grafo de Dependencias)
+## 7. Secuencia de Ejecución del Sprint 0 (Grafo de Dependencias + QA)
 
 ```mermaid
 flowchart TD
-    EE001["EE-001 (6 h)\nSetup .NET 8 + Godot 4.7.2\n+ Breakpoint sin _console.exe"] --> EE002["EE-002 (10 h)\nExploradorEspacial.sln\n+ LFS + ADRs"]
-    EE002 --> EE003["EE-003 (12 h)\nAtmosphere1976 + 0,78x"]
-    EE002 --> EE006["EE-006 (20 h)\nUniversalKepler Stumpff\n+ SOI Brent"]
-    EE002 --> EE007["EE-007 (10 h)\nPersistenceService JSON v1\nOrbitalState vs SurfaceState"]
-    EE003 --> EE004["EE-004 (16 h)\nRocketMassSteiner +\nDeLaval/Summerfield"]
-    EE004 --> EE005["EE-005 (16 h)\nSimRulesConfig 1:5 +\nSuttonGraves S^1,5"]
-    EE004 --> EE008["EE-008 (14 h)\nSpike Jolt: pivote CoM,\nmax_v=5000, PID omega"]
-    EE007 --> EE008
-    EE005 --> EE009["EE-009 (14 h)\nVertical Slice Godot:\nCohete 2 etapas + Krakensbane"]
-    EE006 --> EE009
-    EE008 --> EE009
-    EE009 --> EE010["EE-010 (6 h)\nGate Go/No-Go #1\ndotnet test + Perfilado GC"]
+    T1["TECH-001 (6 h)\nSetup .NET 8 + Godot 4.7.2\n+ Breakpoint sin _console.exe"] --> T2["TECH-002 (10 h)\nExploradorEspacial.sln\n+ LFS + ADRs"]
+    T2 --> T3["TECH-003 (12 h)\nAtmosphere1976 + 0,78x"]
+    T2 --> T6["TECH-006 (20 h)\nUniversalKepler Stumpff\n+ SOI Brent"]
+    T2 --> T7["TECH-007 (10 h)\nPersistenceService JSON v1\nOrbitalState vs SurfaceState"]
+    T3 --> T4["TECH-004 (16 h)\nRocketMassSteiner +\nDeLaval/Summerfield"]
+    T4 --> T5["TECH-005 (16 h)\nSimRulesConfig 1:5 +\nSuttonGraves S^1,5"]
+    T4 --> SP1["SPIKE-001 (14 h)\nSpike Jolt: pivote CoM,\nmax_v=5000, PID omega"]
+    T7 --> SP1
+    T5 --> US1["US-001 (14 h)\nUser Story Vertical Slice:\nCohete 2 etapas + Krakensbane"]
+    T6 --> US1
+    SP1 --> US1
+    US1 --> QA1["QA-001 (10 h)\nPlan QA + Auditoría NASA/1:5\n+ Perfilado GC VS 2026"]
+    QA1 --> G1["GATE-01 (6 h)\nGate Go/No-Go #1\nCierre formal Fase 0"]
 ```
 
-### Cadencia recomendada (ritmo realista *part-time* ~11 h/semana ≈ 11 semanas / ~2,5 meses)
+### Cadencia recomendada (ritmo realista *part-time* ~11 h/semana ≈ 12 semanas / ~2,8 meses)
 
-| Bloque | Semanas (part-time) | Issues | Foco concreto |
-| :--- | :---: | :--- | :--- |
-| **Bloque A — Arranque** | Semana 1–2 | `EE-001`, `EE-002` (16 h) | Entorno limpio, primer breakpoint funcionando, solución `net8.0` compilando y ADRs escritos. |
-| **Bloque B — Física Atmosférica y Másica** | Semanas 3–5 | `EE-003`, `EE-004`, `EE-005` (44 h) | `SimCore` puro en verde: NASA 1976, Steiner 146 t, De Laval/Summerfield, Leyes 1:5 y Sutton-Graves. |
-| **Bloque C — Orbital y Persistencia** | Semanas 6–8 | `EE-006`, `EE-007` (30 h) | Variables Universales (Stumpff), detector SOI Brent a `100.000×` y JSON v1 (`OrbitalState` vs `SurfaceState`). |
-| **Bloque D — Jolt + Vertical Slice + Gate** | Semanas 9–11 | `EE-008`, `EE-009`, `EE-010` (34 h) | Spike de pivote Jolt, cohete caja 2 etapas con 3+ rebases *Krakensbane* sin *jitter* y aprobación `Go/No-Go #1`. |
+| Bloque | Semanas (part-time) | Features | Ítems | Foco concreto |
+| :--- | :---: | :---: | :--- | :--- |
+| **Bloque A — Arranque** | Semanas 1–2 | `FEAT-01` | `TECH-001`, `TECH-002` (16 h) | Entorno limpio, primer breakpoint funcionando, solución `net8.0` compilando y ADRs escritos. |
+| **Bloque B — Física Atmosférica y Másica** | Semanas 3–5 | `FEAT-02` | `TECH-003`, `TECH-004`, `TECH-005` (44 h) | `SimCore` puro en verde: NASA 1976, Steiner 146 t, De Laval/Summerfield, Leyes 1:5 y Sutton-Graves. |
+| **Bloque C — Orbital y Persistencia** | Semanas 6–8 | `FEAT-02`, `FEAT-03` | `TECH-006`, `TECH-007` (30 h) | Variables Universales (Stumpff), detector SOI Brent a `100.000×` y JSON v1 (`OrbitalState` vs `SurfaceState`). |
+| **Bloque D — Jolt + Vertical Slice + QA + Gate** | Semanas 9–12 | `FEAT-03` | `SPIKE-001`, `US-001`, `QA-001`, `GATE-01` (44 h) | Spike de pivote Jolt, User Story cohete 2 etapas con 3+ rebases *Krakensbane*, auditoría QA/GC formal (`QA-001`) y aprobación `GATE-01`. |
 
 ---
 
-## 8. Checklist Verificable de Salida — Gate `Go/No-Go #1` (`EE-010`)
+## 8. Plan de QA del Sprint 0 (`QA-001`) y Checklist Verificable de Salida — Gate `Go/No-Go #1` (`GATE-01`)
 
-**Regla estricta:** No se abre ningún issue de Fase 1A (`Sprint 1`) hasta que los **10 puntos** siguientes estén marcados en verde con evidencia reproducible:
+Antes de aprobar `GATE-01`, la tarea **`QA-001`** ejecuta la verificación formal de los **10 puntos** siguientes (cumpliendo la **DoD** de [`DOR_Y_DOD.md`](./DOR_Y_DOD.md) con `0` bugs `P0`/`P1` abiertos):
 
 - [ ] **1. Entorno limpio:** `dotnet --list-sdks` muestra `8.0.x` y `10.0.401`; Godot 4.7.2 `.NET` corre en Vulkan Forward+ y el breakpoint C# frena lanzando `Godot_v4.7.2-stable_mono_win64.exe` (nunca `_console.exe`).
 - [ ] **2. Solución desacoplada:** `SimCore` (`net8.0`) compila sin ninguna referencia a Godot y `dotnet test` ejecuta toda la suite en **`< 1 s`**.

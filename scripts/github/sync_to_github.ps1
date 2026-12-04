@@ -10,9 +10,9 @@
       2. Verifica remoto 'origin'; si no existe, crea el repositorio en GitHub.
       3. Crea/actualiza todas las labels.
       4. Crea/actualiza todos los milestones.
-      5. Crea/actualiza todos los issues emparejados por prefijo [EE-XXX].
+      5. Crea/actualiza todos los issues emparejados por prefijo [US/TECH/SPIKE/QA/GATE/EPIC-XXX].
       6. Crea/reutiliza el GitHub Project v2, configura los campos custom
-         (Sprint, Prioridad, Estado, Estimacion), vincula cada issue y asigna sus campos.
+         (Tipo, Feature, Sprint, Prioridad, Estado, Estimacion, Story Points), vincula cada issue y asigna sus campos.
       7. Empuja la rama local actual hacia origin.
 
 .PARAMETER Visibility
@@ -136,36 +136,174 @@ function Write-Utf8NoBomTempFile {
 }
 
 function Build-IssueBody {
-    param([PSObject]$Issue)
+    param(
+        [PSObject]$Issue,
+        [hashtable]$EpicsById,
+        [hashtable]$FeaturesById,
+        [string]$SchemaVersion = "2.1.0"
+    )
 
     $depsText = "Ninguna"
     if (($null -ne $Issue.dependencies) -and ($Issue.dependencies.Count -gt 0)) {
-        $depsText = ($Issue.dependencies -join ", ")
+        $depsText = ($Issue.dependencies | ForEach-Object { "``$_``" }) -join ", "
+    }
+
+    $epicLabel = $Issue.epic_id
+    if (($null -ne $EpicsById) -and $EpicsById.ContainsKey($Issue.epic_id)) {
+        $epicLabel = $EpicsById[$Issue.epic_id].title
+    }
+
+    $featureLabel = $Issue.feature_id
+    if (($null -ne $FeaturesById) -and $FeaturesById.ContainsKey($Issue.feature_id)) {
+        $featureLabel = $FeaturesById[$Issue.feature_id].title
     }
 
     $lines = New-Object System.Collections.Generic.List[string]
     $lines.Add("| Campo | Valor |")
     $lines.Add("| :--- | :--- |")
     $lines.Add("| **ID** | ``$($Issue.id)`` |")
+    $lines.Add("| **Tipo** | $($Issue.work_item_type) |")
+    $lines.Add("| **Épica** | $epicLabel |")
+    $lines.Add("| **Feature** | $featureLabel |")
+    $lines.Add("| **Milestone** | ``$($Issue.milestone)`` |")
     $lines.Add("| **Sprint** | $($Issue.sprint) |")
-    $lines.Add("| **Prioridad** | $($Issue.priority) |")
+    $lines.Add("| **Prioridad** | ``$($Issue.priority)`` |")
     $lines.Add("| **Estimación** | $($Issue.estimate_hours) h |")
-    $lines.Add("| **Story Points** | $($Issue.story_points) |")
-    $lines.Add("| **Estado inicial** | $($Issue.status) |")
+    $lines.Add("| **Story Points** | $($Issue.story_points) SP |")
+    $lines.Add("| **Estado inicial** | ``$($Issue.status)`` |")
     $lines.Add("| **Dependencias** | $depsText |")
     $lines.Add("")
-    $lines.Add("## Descripción")
+
+    $ctxProp = $Issue.PSObject.Properties["context"]
+    if (($null -ne $ctxProp) -and (-not [string]::IsNullOrWhiteSpace([string]$ctxProp.Value))) {
+        $lines.Add("## Contexto")
+        $lines.Add("")
+        $lines.Add([string]$ctxProp.Value)
+        $lines.Add("")
+    }
+
+    $usProp = $Issue.PSObject.Properties["user_story"]
+    if (($null -ne $usProp) -and ($null -ne $usProp.Value)) {
+        $us = $usProp.Value
+        $lines.Add("## Historia de Usuario")
+        $lines.Add("")
+        $lines.Add("- **Como** $($us.as_a)")
+        $lines.Add("- **Quiero** $($us.i_want)")
+        $lines.Add("- **Para** $($us.so_that)")
+        $lines.Add("")
+    }
+
+    $lines.Add("## Especificación Detallada")
     $lines.Add("")
-    $lines.Add($Issue.description)
+    $lines.Add([string]$Issue.description)
     $lines.Add("")
+
+    $stepsProp = $Issue.PSObject.Properties["implementation_steps"]
+    if (($null -ne $stepsProp) -and ($null -ne $stepsProp.Value) -and (@($stepsProp.Value).Count -gt 0)) {
+        $lines.Add("## Plan de Implementación")
+        $lines.Add("")
+        $stepNum = 0
+        foreach ($st in @($stepsProp.Value)) {
+            $stepNum++
+            $lines.Add("$stepNum. $st")
+        }
+        $lines.Add("")
+    }
+
+    $inProp = $Issue.PSObject.Properties["in_scope"]
+    $outProp = $Issue.PSObject.Properties["out_of_scope"]
+    $hasIn = ($null -ne $inProp) -and ($null -ne $inProp.Value) -and (@($inProp.Value).Count -gt 0)
+    $hasOut = ($null -ne $outProp) -and ($null -ne $outProp.Value) -and (@($outProp.Value).Count -gt 0)
+    if ($hasIn -or $hasOut) {
+        $lines.Add("## Alcance: Qué Entra / Qué Queda Fuera")
+        $lines.Add("")
+        if ($hasIn) {
+            $lines.Add("### Qué Entra (In Scope)")
+            foreach ($s in @($inProp.Value)) {
+                $lines.Add("- $s")
+            }
+            $lines.Add("")
+        }
+        if ($hasOut) {
+            $lines.Add("### Qué Queda Fuera (Out of Scope)")
+            foreach ($s in @($outProp.Value)) {
+                $lines.Add("- $s")
+            }
+            $lines.Add("")
+        }
+    }
+
+    $delivProp = $Issue.PSObject.Properties["deliverables"]
+    if (($null -ne $delivProp) -and ($null -ne $delivProp.Value) -and (@($delivProp.Value).Count -gt 0)) {
+        $lines.Add("## Entregables")
+        $lines.Add("")
+        foreach ($dlv in @($delivProp.Value)) {
+            $lines.Add("- $dlv")
+        }
+        $lines.Add("")
+    }
+
+    $risksProp = $Issue.PSObject.Properties["risks_and_mitigations"]
+    if (($null -ne $risksProp) -and ($null -ne $risksProp.Value) -and (@($risksProp.Value).Count -gt 0)) {
+        $lines.Add("## Riesgos y Mitigaciones")
+        $lines.Add("")
+        $lines.Add("| Riesgo | Mitigación Técnica |")
+        $lines.Add("| :--- | :--- |")
+        foreach ($rm in @($risksProp.Value)) {
+            $rText = ([string]$rm.risk) -replace "\|", "\|"
+            $mText = ([string]$rm.mitigation) -replace "\|", "\|"
+            $lines.Add("| $rText | $mText |")
+        }
+        $lines.Add("")
+    }
+
     $lines.Add("## Criterios de Aceptación")
     $lines.Add("")
-    foreach ($ac in $Issue.acceptance_criteria) {
+    foreach ($ac in @($Issue.acceptance_criteria)) {
         $lines.Add("- [ ] $ac")
     }
     $lines.Add("")
+
+    $qaProp = $Issue.PSObject.Properties["qa_verification"]
+    if (($null -ne $qaProp) -and (-not [string]::IsNullOrWhiteSpace([string]$qaProp.Value))) {
+        $lines.Add("## Verificación QA")
+        $lines.Add("")
+        $lines.Add([string]$qaProp.Value)
+        $lines.Add("")
+    }
+
+    $refsProp = $Issue.PSObject.Properties["references"]
+    if (($null -ne $refsProp) -and ($null -ne $refsProp.Value) -and (@($refsProp.Value).Count -gt 0)) {
+        $lines.Add("## Referencias")
+        $lines.Add("")
+        foreach ($rf in @($refsProp.Value)) {
+            $lines.Add("- ``$rf``")
+        }
+        $lines.Add("")
+    }
+
+    $dorProp = $Issue.PSObject.Properties["dor_checklist"]
+    if (($null -ne $dorProp) -and ($null -ne $dorProp.Value) -and (@($dorProp.Value).Count -gt 0)) {
+        $lines.Add("## Definition of Ready (DoR)")
+        $lines.Add("")
+        foreach ($d in @($dorProp.Value)) {
+            $lines.Add("- [ ] $d")
+        }
+        $lines.Add("")
+    }
+
+    $dodProp = $Issue.PSObject.Properties["dod_checklist"]
+    if (($null -ne $dodProp) -and ($null -ne $dodProp.Value) -and (@($dodProp.Value).Count -gt 0)) {
+        $lines.Add("## Definition of Done (DoD)")
+        $lines.Add("")
+        foreach ($d in @($dodProp.Value)) {
+            $lines.Add("- [ ] $d")
+        }
+        $lines.Add("")
+    }
+
     $lines.Add("---")
-    $lines.Add("_Sincronizado automáticamente desde ``docs/backlog/backlog.json`` mediante ``scripts/github/sync_to_github.ps1``._")
+    $lines.Add("_Sincronizado automáticamente desde ``docs/backlog/backlog.json`` (esquema ``$SchemaVersion``) mediante ``scripts/github/sync_to_github.ps1``. Estándares completos en ``docs/backlog/DOR_Y_DOD.md``._")
 
     return ($lines -join "`n")
 }
@@ -181,7 +319,7 @@ function Get-RepoFullNameFromRemote {
 
 function Get-IssueIdPrefix {
     param([string]$Title)
-    if ($Title -match "^\[(EE-\d+)\]") {
+    if ($Title -match "^\[((?:US|TECH|SPIKE|QA|GATE|EPIC|EE)-\d+)\]") {
         return $Matches[1]
     }
     return ""
@@ -210,10 +348,19 @@ $repoName = $backlog.project.repo_name
 $projectTitle = $backlog.project.project_title
 $labels = @($backlog.labels)
 $milestones = @($backlog.milestones)
+$epics = @($backlog.epics)
+$features = @($backlog.features)
 $projectFields = @($backlog.project_fields)
 $issues = @($backlog.issues)
 
-Write-Ok "Backlog cargado: $($labels.Count) labels, $($milestones.Count) milestones, $($issues.Count) issues, $($projectFields.Count) campos de Project."
+$epicsById = @{}
+foreach ($ep in $epics) { $epicsById[$ep.id] = $ep }
+$featuresById = @{}
+foreach ($ft in $features) { $featuresById[$ft.id] = $ft }
+$milestonesById = @{}
+foreach ($ms in $milestones) { $milestonesById[$ms.id] = $ms }
+
+Write-Ok "Backlog cargado (schema $($backlog.schema_version)): $($epics.Count) épicas, $($features.Count) features, $($labels.Count) labels, $($milestones.Count) milestones, $($issues.Count) issues, $($projectFields.Count) campos de Project."
 if ($DryRun) {
     Write-Warn "MODO DRY-RUN ACTIVO: no se realizarán cambios en GitHub ni git push."
 }
@@ -449,8 +596,10 @@ try {
     $syncedIssues = New-Object System.Collections.Generic.List[PSObject]
     $issCreated = 0
     $issUpdated = 0
+    $issIdx = 0
 
     foreach ($iss in $issues) {
+        $issIdx++
         $existing = $null
         if ($existingIssuesById.ContainsKey($iss.id)) {
             $existing = $existingIssuesById[$iss.id]
@@ -458,7 +607,12 @@ try {
             $existing = $existingIssuesByTitle[$iss.title]
         }
 
-        $bodyText = Build-IssueBody -Issue $iss
+        $milestoneTitle = $iss.milestone
+        if ($milestonesById.ContainsKey($iss.milestone)) {
+            $milestoneTitle = $milestonesById[$iss.milestone].title
+        }
+
+        $bodyText = Build-IssueBody -Issue $iss -EpicsById $epicsById -FeaturesById $featuresById -SchemaVersion ([string]$backlog.schema_version)
 
         if ($DryRun) {
             $simulatedUrl = "https://github.com/$repoFullName/issues/$($iss.id)"
@@ -488,7 +642,7 @@ try {
                     $editArgs.Add("--body-file")
                     $editArgs.Add($tmpBody)
                     $editArgs.Add("--milestone")
-                    $editArgs.Add($iss.milestone)
+                    $editArgs.Add($milestoneTitle)
                     foreach ($l in @($iss.labels)) {
                         $editArgs.Add("--add-label")
                         $editArgs.Add($l)
@@ -507,7 +661,7 @@ try {
                     $createArgs.Add("--body-file")
                     $createArgs.Add($tmpBody)
                     $createArgs.Add("--milestone")
-                    $createArgs.Add($iss.milestone)
+                    $createArgs.Add($milestoneTitle)
                     foreach ($l in @($iss.labels)) {
                         $createArgs.Add("--label")
                         $createArgs.Add($l)
@@ -524,6 +678,10 @@ try {
                     Issue = $iss
                     Url   = $issueUrl
                 }))
+
+                if (($issIdx % 10 -eq 0) -or ($issIdx -eq $issues.Count)) {
+                    Write-Info "Progreso issues: $issIdx / $($issues.Count) ($issCreated creados, $issUpdated actualizados)..."
+                }
             } finally {
                 if (Test-Path $tmpBody) {
                     Remove-Item $tmpBody -Force -ErrorAction SilentlyContinue
@@ -561,7 +719,7 @@ try {
         if ($ResetStatus) {
             $statusPolicy = "en TODOS los ítems (-ResetStatus activo)"
         }
-        Write-Info "[DRY-RUN] Vincularía $($syncedIssues.Count) issues al Project y asignaría Sprint, Prioridad, Estimación y Estado ($statusPolicy)."
+        Write-Info "[DRY-RUN] Vincularía $($syncedIssues.Count) issues al Project y asignaría Tipo, Feature, Sprint, Prioridad, Estimación, Story Points y Estado ($statusPolicy)."
     } else {
         $projListRes = Invoke-Gh -GhExe $ghExe -Arguments @("project", "list", "--owner", $Owner, "--format", "json", "--limit", "100")
         $projListObj = $projListRes.Output | ConvertFrom-Json
@@ -667,10 +825,13 @@ try {
             }
         }
 
-        $numberFieldDef = $projectFields | Where-Object { $_.data_type -eq "NUMBER" } | Select-Object -First 1
+        $hoursFieldDef = $projectFields | Where-Object { ($_.data_type -eq "NUMBER") -and ($_.unit -eq "hours") } | Select-Object -First 1
+        $spFieldDef = $projectFields | Where-Object { ($_.data_type -eq "NUMBER") -and ($_.unit -eq "points") } | Select-Object -First 1
         $itemsAdded = 0
         $itemsUpdated = 0
+        $projIdx = 0
         foreach ($entry in $syncedIssues) {
+            $projIdx++
             $iss = $entry.Issue
             $issUrl = $entry.Url
             if ([string]::IsNullOrWhiteSpace($issUrl)) {
@@ -691,8 +852,9 @@ try {
                 $itemsAdded++
             }
 
-            # Asignar campos custom (Sprint y Prioridad siempre; Estado solo en items nuevos salvo -ResetStatus)
+            # Asignar campos SINGLE_SELECT (Tipo, Sprint y Prioridad siempre; Estado solo en items nuevos salvo -ResetStatus)
             $singleSelectPairs = New-Object System.Collections.Generic.List[hashtable]
+            $singleSelectPairs.Add(@{ Field = "Tipo"; Value = $iss.work_item_type })
             $singleSelectPairs.Add(@{ Field = "Sprint"; Value = $iss.sprint })
             $singleSelectPairs.Add(@{ Field = "Prioridad"; Value = $iss.priority })
             if ($isNewItem -or $ResetStatus) {
@@ -715,15 +877,45 @@ try {
                 }
             }
 
-            if (($null -ne $numberFieldDef) -and ($fieldsMap.ContainsKey($numberFieldDef.name))) {
+            # Asignar campo TEXT 'Feature'
+            if ($fieldsMap.ContainsKey("Feature")) {
+                $featText = $iss.feature_id
+                if ($featuresById.ContainsKey($iss.feature_id)) {
+                    $featText = $featuresById[$iss.feature_id].title
+                }
+                $null = Invoke-Gh -GhExe $ghExe -Arguments @(
+                    "project", "item-edit",
+                    "--id", $itemId,
+                    "--project-id", $projectId,
+                    "--field-id", $fieldsMap["Feature"].Id,
+                    "--text", $featText
+                )
+            }
+
+            # Asignar campos NUMBER (Estimacion en horas y Story Points)
+            if (($null -ne $hoursFieldDef) -and ($fieldsMap.ContainsKey($hoursFieldDef.name))) {
                 $hoursInvariant = [System.Convert]::ToString($iss.estimate_hours, [System.Globalization.CultureInfo]::InvariantCulture)
                 $null = Invoke-Gh -GhExe $ghExe -Arguments @(
                     "project", "item-edit",
                     "--id", $itemId,
                     "--project-id", $projectId,
-                    "--field-id", $fieldsMap[$numberFieldDef.name].Id,
+                    "--field-id", $fieldsMap[$hoursFieldDef.name].Id,
                     "--number", $hoursInvariant
                 )
+            }
+            if (($null -ne $spFieldDef) -and ($fieldsMap.ContainsKey($spFieldDef.name))) {
+                $spInvariant = [System.Convert]::ToString($iss.story_points, [System.Globalization.CultureInfo]::InvariantCulture)
+                $null = Invoke-Gh -GhExe $ghExe -Arguments @(
+                    "project", "item-edit",
+                    "--id", $itemId,
+                    "--project-id", $projectId,
+                    "--field-id", $fieldsMap[$spFieldDef.name].Id,
+                    "--number", $spInvariant
+                )
+            }
+
+            if (($projIdx % 10 -eq 0) -or ($projIdx -eq $syncedIssues.Count)) {
+                Write-Info "Progreso Project v2: $projIdx / $($syncedIssues.Count) ítems configurados..."
             }
         }
 

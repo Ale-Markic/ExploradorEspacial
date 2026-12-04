@@ -60,7 +60,8 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 
-# --- Datos crudos pesados LRO LOLA / temporales de pipeline ---
+# --- Datos crudos pesados LRO LOLA / temporales de pipeline / instaladores ---
+downloads/
 tools/raw_data/
 tools/cache/
 *.tif.aux.xml
