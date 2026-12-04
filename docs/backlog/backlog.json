@@ -1,0 +1,1321 @@
+{
+  "schema_version": "1.0.0",
+  "project": {
+    "name": "Explorador Espacial",
+    "repo_name": "ExploradorEspacial",
+    "project_title": "ExploradorEspacial — Roadmap & Backlog",
+    "default_branch": "main",
+    "engine": "Godot 4.7.2 (.NET / 100% C#)",
+    "dotnet_target": "net8.0",
+    "default_scale": "1:5 calibrada (configurable 1:1 realista)",
+    "source_documents": [
+      "INFORME_VIABILIDAD_Y_ROADMAP.md",
+      "Simulador Espacial Realista en Godot.md"
+    ]
+  },
+  "labels": [
+    { "name": "P0-critico", "color": "B60205", "description": "Prioridad crítica: bloqueante para el hito o gate" },
+    { "name": "P1-alto", "color": "D93F0B", "description": "Prioridad alta: esencial para el valor del sprint" },
+    { "name": "P2-medio", "color": "FBCA04", "description": "Prioridad media: importante, planificado para fases siguientes o Cap. 2" },
+    { "name": "P3-bajo", "color": "0E8A16", "description": "Prioridad baja: pulido avanzado o expansión tardía Cap. 2" },
+    { "name": "fase-0", "color": "1D76DB", "description": "Fase 0: Entorno, SimCore net8.0, calibración 1:5 y Vertical Slice Jolt/Krakensbane" },
+    { "name": "fase-1a", "color": "0052CC", "description": "Fase 1A: Vertical Slice Tierra -> Luna Procedural con naves JSON" },
+    { "name": "fase-1b", "color": "5319E7", "description": "Fase 1B: Polo Sur Lunar Real (LRO LOLA + Horizon-Map 8 acimuts)" },
+    { "name": "fase-2", "color": "006B75", "description": "Fase 2: VAB 12-15 piezas, Materiales Core, Economía y Producto 1.0 (Cap. 1)" },
+    { "name": "cap-2-fase-3", "color": "C5DEF5", "description": "Capítulo 2 / Fase 3: Docking, EVA, 5 propelentes/ciclos y Banco de Ensayos" },
+    { "name": "cap-2-fase-4", "color": "BFD4F2", "description": "Capítulo 2 / Fase 4: Base Lunar, Energía Polar/Nuclear, Radiación y ECLSS" },
+    { "name": "cap-2-fase-5", "color": "D4C5F9", "description": "Capítulo 2 / Fase 5: Rovers, Terramecánica, ISRU y Puerto Espacial Lunar" },
+    { "name": "area:devops-setup", "color": "6E7781", "description": "Instalación local, IDE, Git/LFS, CI y automatización" },
+    { "name": "area:simcore", "color": "0969DA", "description": "Librería pura C# net8.0 sin dependencias de Godot + xUnit" },
+    { "name": "area:godot", "color": "478CBF", "description": "Integración en Godot 4.7.2 .NET (escenas, nodos, ciclo de vida)" },
+    { "name": "area:fisica-jolt", "color": "A371F7", "description": "Jolt Physics, RigidBody3D compuesto, Krakensbane y TVC/RCS" },
+    { "name": "area:orbital", "color": "1F883D", "description": "Variables Universales, Stumpff, SOI Brent, RK4/RK45 y Time Warp" },
+    { "name": "area:terreno-lola", "color": "9A6700", "description": "Cube-Sphere Quadtree, ConcavePolygonShape3D, LRO LOLA y Horizon-Map" },
+    { "name": "area:shaders-vfx", "color": "BF3989", "description": "Shaders Vulkan Forward+, Reverse-Z, Rayleigh, Horizon-Map, plumas y plasma" },
+    { "name": "area:vab", "color": "E16F24", "description": "Edificio de ensamblaje modular (VAB), snap, simetría, Undo/Redo y calculadora en vivo" },
+    { "name": "area:ui-hud", "color": "2DA44E", "description": "Navball 3D, MapView, Nodos de Maniobra y telemetría 100% C#" },
+    { "name": "area:materiales", "color": "8250DF", "description": "Aleaciones, propelentes, boil-off, TPS, economía y progresión" },
+    { "name": "area:persistencia", "color": "57606A", "description": "Serialización JSON v1 (OrbitalState vs SurfaceState) y planos de naves" },
+    { "name": "area:arte-audio", "color": "F9D0C4", "description": "Modelos 3D Blender .glb, texturas KTX2/BC7 y audio" },
+    { "name": "area:qa-gate", "color": "E11D21", "description": "Verificación integral, perfilado GC/VRAM, playtest y gates Go/No-Go" },
+    { "name": "area:base-lunar-isru", "color": "0E8A16", "description": "Sistemas de Capítulo 2: hábitats, energía, radiación, ECLSS, rovers e ISRU" },
+    { "name": "tipo:tarea", "color": "EDEDED", "description": "Tarea técnica ejecutable" },
+    { "name": "tipo:historia", "color": "D4F4DD", "description": "Funcionalidad orientada a experiencia del jugador" },
+    { "name": "tipo:epica", "color": "3E4B9E", "description": "Épica de alto nivel (Capítulo 2 / expansión)" },
+    { "name": "tipo:gate", "color": "B60205", "description": "Hito de decisión y auditoría Go/No-Go" },
+    { "name": "tipo:investigacion", "color": "FEF2C0", "description": "Experimento técnico acotado / spike de validación" }
+  ],
+  "milestones": [
+    {
+      "id": "M0",
+      "title": "M0 — Fase 0: Fundamentos, SimCore net8.0 y Go/No-Go #1",
+      "phase": "Fase 0",
+      "chapter": "Capítulo 1 (Producto 1.0)",
+      "target_hours_range": "100–150 h",
+      "planned_hours": 124,
+      "exit_gate": "Go/No-Go #1: Tests xUnit 1:1 NASA y 1:5 calibrados en verde + pivote Jolt validado + 3 rebases Krakensbane con 0 jitter",
+      "description": "Configuración de entorno en PC real, arquitectura 100% C# net8.0, SimCore verificado matemáticamente, calibración física 1:5, esquema JSON v1 y Vertical Slice de cohete caja 2 etapas en Godot 4.7.2."
+    },
+    {
+      "id": "M1A",
+      "title": "M1A — Fase 1A: Vertical Slice Tierra -> Luna Procedural",
+      "phase": "Fase 1A",
+      "chapter": "Capítulo 1 (Producto 1.0)",
+      "target_hours_range": "300–450 h",
+      "planned_hours": 376,
+      "exit_gate": "Go/No-Go #2: Misión completa Tierra -> Luna Procedural -> Tierra con naves JSON, 0 jitter, VRAM < 4,5 GB y validación de jugabilidad",
+      "description": "Terreno esférico Cube-Sphere Quadtree con pool ~300 nodos y colisiones ConcavePolygonShape3D amortizadas (<3 km), Viewport único Reverse-Z + Rayleigh, Barrowman 360°/Newton + oclusión, 2 modos físicos, RK4/RK45, Time Warp sin tunneling, Navball 3D y MapView."
+    },
+    {
+      "id": "M1B",
+      "title": "M1B — Fase 1B: Polo Sur Lunar Real (LRO LOLA + Horizon-Map)",
+      "phase": "Fase 1B",
+      "chapter": "Capítulo 1 (Producto 1.0)",
+      "target_hours_range": "100–150 h",
+      "planned_hours": 124,
+      "exit_gate": "Alunizaje estable sobre terreno real LOLA 1:5 (Shackleton/C1) con sombras Horizon-Map de 8 acimuts y Ground Clamps dentro de 6 GB VRAM",
+      "description": "Pipeline reproducible en Python 3.12 (rasterio, pyproj, numpy, scipy) para escalar LRO LOLA en X/Y/Z 1:5 y hornear Horizon-Map 2xRGBA8 (20-25 m/px), shader LunarHorizonTerrain y asentamiento con Ground Clamps."
+    },
+    {
+      "id": "M2",
+      "title": "M2 — Fase 2: VAB 15 Piezas, Materiales Core y Producto 1.0",
+      "phase": "Fase 2",
+      "chapter": "Capítulo 1 (Producto 1.0)",
+      "target_hours_range": "500–750 h",
+      "planned_hours": 620,
+      "exit_gate": "Go/No-Go #3 / Release Producto 1.0: Campaña completa de Ascenso Directo Tierra-Luna-Tierra jugable, 60 FPS en RTX 3050, validada con playtesters",
+      "description": "VAB acotado de 12-15 piezas con simetría, Undo/Redo, cofias y calculadora CG/CP/Δv/TWR; 3 propelentes, 4 aleaciones y 2 TPS; economía/límite de plataforma; arte .glb + KTX2/BC7, VFX/audio, 3 misiones tutorial y empaquetado 1.0."
+    },
+    {
+      "id": "M3",
+      "title": "M3 — Cap. 2 / Fase 3: Docking, EVA, Propulsión Avanzada y Ensayos",
+      "phase": "Fase 3 (Cap. 2)",
+      "chapter": "Capítulo 2 (Expansión Post-1.0)",
+      "target_hours_range": "900–1.400 h",
+      "planned_hours": 1100,
+      "exit_gate": "Acoplamiento orbital en LLO con estaciones asimétricas, EVA operativa, 5 propelentes/5 ciclos y banco de ensayos físicos funcional",
+      "description": "Expansión post-1.0 habilitada solo tras Go/No-Go #3: Docking físico y tensor de inercia 3x3, EVA, Hipergólicos/Methalox, 5 ciclos de motor, Ti-6Al-4V/CFRP/316L/TUFROC/RCC y banco de calificación física."
+    },
+    {
+      "id": "M4",
+      "title": "M4 — Cap. 2 / Fase 4: Base Lunar, Energía, Radiación y ECLSS",
+      "phase": "Fase 4 (Cap. 2)",
+      "chapter": "Capítulo 2 (Expansión Post-1.0)",
+      "target_hours_range": "1.200–1.900 h",
+      "planned_hours": 1400,
+      "exit_gate": "Base polar autosostenible durante ciclos de oscuridad con Catch-Up Sim, 40 kW FSP/torres solares, dosimetría GCR/SPE y ECLSS Tier 1-3",
+      "description": "LunarBaseCatchUpSim en SimCore v2.0 con load shedding, hábitats inflables TransHab, torres solares polares 2 m + wadis + reactor FSP 40 kW, radiación GCR/SPE + blindaje de regolito y soporte vital cerrado NASA BVAD."
+    },
+    {
+      "id": "M5",
+      "title": "M5 — Cap. 2 / Fase 5: Rovers, Terramecánica, ISRU y Puerto Espacial",
+      "phase": "Fase 5 (Cap. 2)",
+      "chapter": "Capítulo 2 (Expansión Post-1.0)",
+      "target_hours_range": "1.400–2.200+ h",
+      "planned_hours": 1500,
+      "exit_gate": "Bucle industrial cerrado en la Luna: minería PSR/ilmenita/FFC/MOE, construcción Lunamer/sinterización y repostaje orbital local",
+      "description": "Rovers con terramecánica lunar y degradación por polvo, sinterización solar 3D y hormigón Lunamer, plantas ISRU (hielo PSR 30 K, ilmenita, carbotérmica, FFC-Cambridge, MOE) y puerto espacial lunar autosuficiente."
+    }
+  ],
+  "project_fields": [
+    {
+      "name": "Sprint",
+      "data_type": "SINGLE_SELECT",
+      "options": [
+        "Sprint 0",
+        "Sprint 1",
+        "Sprint 2",
+        "Sprint 3",
+        "Sprint 4",
+        "Sprint 5",
+        "Sprint 6",
+        "Sprint 7",
+        "Sprint 8",
+        "Sprint 9",
+        "Sprint 10",
+        "Sprint 11",
+        "Sprint 12",
+        "Sprint 13",
+        "Sprint 14",
+        "Sprint 15",
+        "Sprint 16"
+      ]
+    },
+    {
+      "name": "Prioridad",
+      "data_type": "SINGLE_SELECT",
+      "options": ["P0", "P1", "P2", "P3"]
+    },
+    {
+      "name": "Estado",
+      "data_type": "SINGLE_SELECT",
+      "options": ["Backlog", "Ready", "In Progress", "In Review", "Done"]
+    },
+    {
+      "name": "Estimación",
+      "data_type": "NUMBER",
+      "unit": "hours"
+    }
+  ],
+  "issues": [
+    {
+      "id": "EE-001",
+      "title": "[EE-001] Instalar entorno local (.NET 8.0 SDK, Godot 4.7.2 .NET) y verificar debugging C# sin trampa _console.exe",
+      "description": "Completar la instalación exacta requerida sobre la PC auditada (Windows 11 Pro, Ryzen 5 5500, 16 GB RAM, RTX 3050 6 GB, .NET 10.0.401 ya presente): instalar .NET 8.0 SDK (LTS) mediante winget, descargar y descomprimir Godot_v4.7.2-stable_mono_win64.zip en C:\\Dev\\Godot\\Godot_v4.7.2-stable_mono_win64\\, configurar Visual Studio Community 2026 (workload Desarrollo de escritorio de .NET) o VS Code con ms-dotnettools.csdevkit (prohibido neikeq.godot-csharp-vscode) y apuntar el lanzador del debugger exclusivamente al ejecutable GUI Godot_v4.7.2-stable_mono_win64.exe (nunca _console.exe).",
+      "acceptance_criteria": [
+        "dotnet --list-sdks muestra simultáneamente 8.0.x y 10.0.401 sin conflictos.",
+        "Godot_v4.7.2-stable_mono_win64.exe arranca correctamente con renderizador Vulkan Forward+ sobre la RTX 3050.",
+        "Un breakpoint C# colocado en _Ready() de un nodo de prueba frena correctamente en Visual Studio 2026 (o VS Code + coreclr) lanzando Godot_v4.7.2-stable_mono_win64.exe.",
+        "Verificado que no se instalaron herramientas prohibidas del Nivel 3 (neikeq.godot-csharp-vscode, SCons, godot-cpp, QGIS, godot_voxel)."
+      ],
+      "sprint": "Sprint 0",
+      "milestone": "M0 — Fase 0: Fundamentos, SimCore net8.0 y Go/No-Go #1",
+      "priority": "P0",
+      "estimate_hours": 6,
+      "story_points": 2,
+      "status": "Ready",
+      "dependencies": [],
+      "labels": ["P0-critico", "fase-0", "area:devops-setup", "tipo:tarea"]
+    },
+    {
+      "id": "EE-002",
+      "title": "[EE-002] Inicializar solución ExploradorEspacial.sln (SimCore net8.0, SimCore.Tests xUnit, GodotGame), Git LFS y ADRs fundacionales",
+      "description": "Crear la estructura de solución 100% C# definida en la arquitectura definitiva: ExploradorEspacial.sln en la raíz enlazando src/SimCore (Class Library net8.0 sin referencia alguna a Godot), src/SimCore.Tests (proyecto xUnit referenciando SimCore) y src/GodotGame (proyecto Godot 4.7.2 .NET target net8.0 referenciando SimCore). Configurar Git LFS (.gitattributes para .glb, .ktx2, .png pesados, .tif) y redactar los ADRs fundacionales (100% C#, 2 modos físicos, Viewport único Reverse-Z primero, leyes de escalado 1:5, sin godot_voxel ni HeightMapShape3D).",
+      "acceptance_criteria": [
+        "La solución ExploradorEspacial.sln compila limpia con dotnet build sin advertencias críticas.",
+        "SimCore.csproj tiene <TargetFramework>net8.0</TargetFramework> y cero referencias a ensamblados de Godot.",
+        "dotnet test ejecuta al menos un test smoke de SimCore.Tests en menos de 1 segundo.",
+        "GodotGame referencia SimCore y abre sin errores en el editor de Godot 4.7.2.",
+        "Git LFS inicializado con .gitattributes rastreando binarios de arte/terreno y ADRs ADR-001 a ADR-006 creados en docs/adr/."
+      ],
+      "sprint": "Sprint 0",
+      "milestone": "M0 — Fase 0: Fundamentos, SimCore net8.0 y Go/No-Go #1",
+      "priority": "P0",
+      "estimate_hours": 10,
+      "story_points": 3,
+      "status": "Ready",
+      "dependencies": ["EE-001"],
+      "labels": ["P0-critico", "fase-0", "area:devops-setup", "area:simcore", "tipo:tarea"]
+    },
+    {
+      "id": "EE-003",
+      "title": "[EE-003] Implementar Atmosphere1976 (7 capas NASA) con compresión vertical escalable 1:5 y tests xUnit",
+      "description": "Implementar en SimCore el modelo U.S. Standard Atmosphere 1976 completo en doble precisión (64 bits): conversión a altitud geopotencial, las 7 capas base de 0 m a 84.852 m con gradientes térmicos L_b, presión barométrica isotérmica y no isotérmica, densidad del aire, velocidad del sonido (gamma = 1,40) y número de Mach. Soportar el factor de compresión vertical configurable en SimRulesConfig (1,0 en modo 1:1; 0,75-0,80x en modo 1:5, tope efectivo ~65-75 km para evitar atmósfera burbuja).",
+      "acceptance_criteria": [
+        "En modo 1:1, la presión, temperatura, densidad y velocidad del sonido reproducen las tablas de referencia NASA 1976 con error relativo < 0,1% de 0 m a 84.852 m (incluyendo P0=101.325 Pa, T0=288,15 K, rho0=1,2250 kg/m³, c_s0=340,294 m/s).",
+        "Por encima del tope atmosférico, densidad y presión decaen suavemente a cero sin discontinuidades ni NaN.",
+        "En modo 1:5 con compresión 0,78x, el tope geopotencial cae en el rango 65-75 km y todas las pruebas unitarias xUnit pasan en < 1 s.",
+        "Cero asignaciones en heap por consulta atmosférica (struct readonly AtmosphereSample)."
+      ],
+      "sprint": "Sprint 0",
+      "milestone": "M0 — Fase 0: Fundamentos, SimCore net8.0 y Go/No-Go #1",
+      "priority": "P0",
+      "estimate_hours": 12,
+      "story_points": 5,
+      "status": "Ready",
+      "dependencies": ["EE-002"],
+      "labels": ["P0-critico", "fase-0", "area:simcore", "tipo:tarea"]
+    },
+    {
+      "id": "EE-004",
+      "title": "[EE-004] Implementar RocketMassSteiner (CoM e inercia por Steiner), DeLaval/Summerfield y tests Tsiolkovski 1:1",
+      "description": "Construir en SimCore los modelos de propiedades másicas y propulsión en 64 bits: grafo/lista de piezas con masa seca y propelente dinámico, cálculo exacto de masa total, Centro de Masa (CoM) y tensor/diagonal de inercia aplicando el teorema de ejes paralelos (Steiner); ecuación general de empuje De Laval dependiente de P_atm, cálculo de Isp y detección del criterio de Summerfield (P_e < 0,35-0,40 * P_atm) con penalización y cargas laterales; calculadora de Δv por etapas según Tsiolkovski.",
+      "acceptance_criteria": [
+        "Test xUnit del cohete de referencia de 146 t (cápsula 4 t a 25 m, etapa 2 de 22 t a 18 m, etapa 1 de 120 t llenas / 10 t vacías a 6,5 m) reproduce CoM de 8,74 m lleno -> 15,58 m vacío (+6,84 m) y caída de inercia de cabeceo de ~70%.",
+        "Test xUnit Tsiolkovski 1:1 (Isp=320 s, eps=0,08, Δv=9.400 m/s) reproduce MR=19,99 > 12,50 (SSTO imposible), 2 etapas=2,44%, 3 etapas=3,08%, 4 etapas=3,33% e ida lunar 15.300 m/s ≈ 0,60%.",
+        "De Laval interpola correctamente empuje/Isp entre nivel del mar y vacío y dispara bandera de separación de flujo Summerfield cuando P_e/P_atm cae bajo el umbral configurado."
+      ],
+      "sprint": "Sprint 0",
+      "milestone": "M0 — Fase 0: Fundamentos, SimCore net8.0 y Go/No-Go #1",
+      "priority": "P0",
+      "estimate_hours": 16,
+      "story_points": 5,
+      "status": "Ready",
+      "dependencies": ["EE-003"],
+      "labels": ["P0-critico", "fase-0", "area:simcore", "tipo:tarea"]
+    },
+    {
+      "id": "EE-005",
+      "title": "[EE-005] Implementar SimRulesConfig (Leyes de Escalado 1:5), SuttonGravesScaled y suite xUnit de calibración de balance",
+      "description": "Resolver la grieta crítica de escala 1:5 detectada en la auditoría de Gemini 4 Carbon High. Implementar SimRulesConfig parametrizado para escala 1:S (1:5 por defecto y 1:1 realista) con: (1) factor de penalización de fracción estructural seca eps (2,2x-2,5x) y/o ajuste de Isp; (2) SuttonGravesScaled multiplicando el flujo convectivo por S^1,5 (11,18x en 1:5, equivalente a evaluar con v_eq = v * sqrt(S)); (3) compresión atmosférica 0,78x. Crear la tabla de balance Δv Tierra-Luna-Tierra en 1:5 y la suite xUnit de regresión de diseño.",
+      "acceptance_criteria": [
+        "Test xUnit Sutton-Graves 1:1 reproduce exactamente 13,64 W/cm² en el caso NASA (rho=3,1459e-4, Rn=1,0 m, v=3.535 m/s) y 161,2 W/cm² convectivos en retorno Apollo (v=10,5 km/s, rho=3e-4, Rn=4,69 m).",
+        "En modo 1:5 calibrado (S^1,5 = 11,18x), el retorno lunar genera flujo térmico equivalente que destruye losetas LI-900 y exige Avcoat o PICA-X.",
+        "En modo 1:5 calibrado, el test xUnit verifica matemáticamente que un SSTO de 1 etapa con acero 301 NO alcanza LEO, que 2 etapas llegan justo a LEO, y que una misión de Ascenso Directo Tierra-Luna-Tierra exige 3-4 etapas con Al-Li 2195 y Hydrolox.",
+        "La tabla de parámetros calibrados queda persistida en JSON y documentada en docs/."
+      ],
+      "sprint": "Sprint 0",
+      "milestone": "M0 — Fase 0: Fundamentos, SimCore net8.0 y Go/No-Go #1",
+      "priority": "P0",
+      "estimate_hours": 16,
+      "story_points": 5,
+      "status": "Ready",
+      "dependencies": ["EE-004"],
+      "labels": ["P0-critico", "fase-0", "area:simcore", "area:materiales", "tipo:tarea"]
+    },
+    {
+      "id": "EE-006",
+      "title": "[EE-006] Implementar UniversalKeplerPropagator (Variables Universales / Stumpff) y detector de cruce SOI con Brent",
+      "description": "Implementar en SimCore el propagador analítico On-Rails en doble precisión usando la formulación de Variables Universales con funciones de Stumpff C(z) y S(z) (sin singularidad en e = 1 ni NaN en hipérbolas lunares e > 1), más conversión bidireccional vector de estado (r, v) <-> elementos orbitales. Añadir un detector numérico adaptativo de cruce de Esfera de Influencia (subdivisión adaptativa + método de Brent/bisección) para garantizar cero tunneling de la SOI lunar móvil incluso a Time Warp de 100.000x.",
+      "acceptance_criteria": [
+        "Tests xUnit propagan sin NaN ni divergencia órbitas elípticas (e=0,0 y e=0,7), casi-parabólicas (e=0,9999 y e=1,0) e hiperbólicas (e=1,4) con error de cierre < 1e-9 relativo.",
+        "Reproduce cifras verificadas Tierra-Luna 1:1: SOI lunar = 66.194 km, LEO 200 km = 7.788,5 m/s, TLI ideal = 3.133,1 m/s, v_inf ≈ 831,6 m/s, LLO 100 km = 1.633,8 m/s y LOI = 821,9 m/s.",
+        "Test de estrés a Time Warp 100.000x detecta la entrada y salida de la SOI lunar móvil con precisión temporal < 0,1 s y cero casos de tunneling."
+      ],
+      "sprint": "Sprint 0",
+      "milestone": "M0 — Fase 0: Fundamentos, SimCore net8.0 y Go/No-Go #1",
+      "priority": "P0",
+      "estimate_hours": 20,
+      "story_points": 8,
+      "status": "Ready",
+      "dependencies": ["EE-002"],
+      "labels": ["P0-critico", "fase-0", "area:simcore", "area:orbital", "tipo:tarea"]
+    },
+    {
+      "id": "EE-007",
+      "title": "[EE-007] Diseñar e implementar PersistenceService JSON v1 (OrbitalState vs SurfaceState) y esquema de naves JSON",
+      "description": "Definir desde Fase 0 el contrato de persistencia JSON v1 en SimCore/GodotGame evitando guardar naves posadas como vectores orbitales (r, v). Separar explícitamente el estado discriminado OrbitalState (bodyId, r64, v64, epoch, attitude, resources) de SurfaceState (bodyId, latitudeDeg, longitudeDeg, altAboveTerrainMeters, localRotationQuat, clamped, resources). Incluir también el esquema JSON v1 de definición de naves (usado en Fases 0 y 1 antes del VAB) y serialización versionada con System.Text.Json.",
+      "acceptance_criteria": [
+        "Esquemas JSON v1 documentados y validados con tests de round-trip (serialize -> deserialize -> equality) en SimCore.Tests.",
+        "Una nave en SurfaceState conserva lat/lon/altAboveTerrain invariantes tras avanzar la rotación del cuerpo padre en el tiempo (0 deriva).",
+        "Al menos 1 definición JSON de cohete de prueba de 2 etapas carga directamente en SimCore sin código hardcodeado.",
+        "El servicio incluye campo schemaVersion y validación de errores legibles ante archivos corruptos."
+      ],
+      "sprint": "Sprint 0",
+      "milestone": "M0 — Fase 0: Fundamentos, SimCore net8.0 y Go/No-Go #1",
+      "priority": "P0",
+      "estimate_hours": 10,
+      "story_points": 3,
+      "status": "Ready",
+      "dependencies": ["EE-002"],
+      "labels": ["P0-critico", "fase-0", "area:persistencia", "area:simcore", "tipo:tarea"]
+    },
+    {
+      "id": "EE-008",
+      "title": "[EE-008] Ejecutar spike de validación Jolt Physics (pivote CoM, Δv = ω × Δr_CoM, max_linear_velocity=5000 y PID TVC)",
+      "description": "Ejecutar en Godot 4.7.2 el experimento controlado de Jolt Physics exigido por la auditoría Carbon-High antes de escribir la máquina de estados completa: comprobar empíricamente si Jolt ajusta automáticamente la velocidad lineal al modificar center_of_mass en un RigidBody3D compuesto (evitando duplicar el impulso manual Δv = ω × Δr_CoM), validar la prohibición de reconstruir OffsetCenterOfMassShape estando apoyado sobre patas, elevar physics/jolt_physics_3d/limits/max_linear_velocity a 5000 m/s y probar un PID de TVC cuyo término derivativo consuma exclusivamente la velocidad angular medida ω.",
+      "acceptance_criteria": [
+        "Escena de prueba reproducible en GodotGame confirma el comportamiento exacto del pivote de Jolt al desplazar center_of_mass durante rotación y queda registrado en un ADR corto.",
+        "physics/jolt_physics_3d/limits/max_linear_velocity configurado en 5000 m/s en project.godot y validado con un cuerpo de prueba sin frenado artificial sobre 500 m/s.",
+        "El controlador PID de TVC usa únicamente ω medida para el término D y no presenta dientes de sierra al variar CoM/inercia por consumo de combustible.",
+        "Verificado que ningún CollisionShape3D usa escalado no uniforme."
+      ],
+      "sprint": "Sprint 0",
+      "milestone": "M0 — Fase 0: Fundamentos, SimCore net8.0 y Go/No-Go #1",
+      "priority": "P0",
+      "estimate_hours": 14,
+      "story_points": 5,
+      "status": "Ready",
+      "dependencies": ["EE-004", "EE-007"],
+      "labels": ["P0-critico", "fase-0", "area:fisica-jolt", "area:godot", "tipo:investigacion"]
+    },
+    {
+      "id": "EE-009",
+      "title": "[EE-009] Construir escena Vertical Slice en Godot 4.7.2: cohete caja 2 etapas + KrakensbaneManager (3+ rebases sin jitter)",
+      "description": "Integrar SimCore en una escena jugable mínima en Godot 4.7.2: cohete caja compuesto de 2 etapas cargado desde JSON v1, controlado por un único RigidBody3D con fuerzas aplicadas en _IntegrateForces (gravedad 64-bit, empuje De Laval y arrastre Atmosphere1976), KrakensbaneManager con origen flotante (rebase cada 2 km) y marco de velocidad flotante manteniendo la velocidad local de la nave cerca de 0 m/s, y separación de etapa en vuelo supersónico (> 600 m/s) generando un segundo RigidBody3D que se aleja sin frenarse ni perseguir a la nave.",
+      "acceptance_criteria": [
+        "El cohete caja despega desde plataforma, atraviesa la atmósfera escalada 1:5 y realiza al menos 3 rebases consecutivos de Krakensbane sin jitter visual ni saltos de velocidad.",
+        "La separación de etapa ocurre a velocidad > 600 m/s sin explosiones físicas ni frenado fantasma de la etapa descartada.",
+        "La telemetría básica en pantalla muestra altitud 64-bit, velocidad orbital/superficie, Mach, presión dinámica q y estado de rebase."
+      ],
+      "sprint": "Sprint 0",
+      "milestone": "M0 — Fase 0: Fundamentos, SimCore net8.0 y Go/No-Go #1",
+      "priority": "P0",
+      "estimate_hours": 14,
+      "story_points": 5,
+      "status": "Ready",
+      "dependencies": ["EE-005", "EE-006", "EE-008"],
+      "labels": ["P0-critico", "fase-0", "area:godot", "area:fisica-jolt", "tipo:historia"]
+    },
+    {
+      "id": "EE-010",
+      "title": "[EE-010] Ejecutar Gate Go/No-Go #1: auditoría dotnet test, perfilado GC (.NET) y verificación integral de Fase 0",
+      "description": "Cerrar formalmente la Fase 0 pasando el Gate Go/No-Go #1: ejecutar toda la suite SimCore.Tests (1:1 NASA + calibración 1:5 + Variables Universales + SOI Brent + JSON v1), perfilar memoria GC y CPU del Vertical Slice en Visual Studio 2026 Diagnostic Tools (o dotnet-trace) confirmando cero pausas GC problemáticas en el bucle físico, y documentar el acta de aprobación antes de abrir Fase 1A.",
+      "acceptance_criteria": [
+        "100% de los tests en SimCore.Tests pasan en verde mediante dotnet test (< 1 s de ejecución).",
+        "Captura de perfilado .NET GC en VS 2026 / dotnet-trace confirma asignaciones nulas o despreciables por tick en _IntegrateForces.",
+        "Checklist completo de los 5 criterios de salida de Fase 0 aprobado y registrado en docs/."
+      ],
+      "sprint": "Sprint 0",
+      "milestone": "M0 — Fase 0: Fundamentos, SimCore net8.0 y Go/No-Go #1",
+      "priority": "P0",
+      "estimate_hours": 6,
+      "story_points": 2,
+      "status": "Ready",
+      "dependencies": ["EE-009"],
+      "labels": ["P0-critico", "fase-0", "area:qa-gate", "tipo:gate"]
+    },
+    {
+      "id": "EE-011",
+      "title": "[EE-011] Prototipo 4 h y arquitectura definitiva de Viewport Único Forward+ con Reverse-Z y Earthshine",
+      "description": "Ejecutar primero el prototipo acotado de 4 horas recomendado por Carbon-High para validar un único Viewport Forward+ con Reverse-Z en la RTX 3050 (6 GB), proyectando Tierra y Luna escaladas a 10-50 km relativos a la cámara detrás de la escena local 1:1 para evitar duplicar buffers, preservar Bloom/Tonemap en plumas y mantener iluminación indirecta (Earthshine) en la panza del cohete. Si se requiere fallback a Dual-Viewport, documentarlo con Sky shader hemisférico para Earthshine.",
+      "acceptance_criteria": [
+        "El cohete 1:1 y los astros Tierra/Luna a distancia orbital se renderizan simultáneamente sin Z-fighting ni recorte de plano cercano/lejano.",
+        "El consumo de VRAM en RTX 3050 se mantiene controlado y el cohete recibe iluminación ambiental/Earthshine correcta en órbita diurna.",
+        "Decisión final (Viewport Único vs Dual-Viewport) documentada en ADR con métricas de RenderDoc."
+      ],
+      "sprint": "Sprint 1",
+      "milestone": "M1A — Fase 1A: Vertical Slice Tierra -> Luna Procedural",
+      "priority": "P0",
+      "estimate_hours": 20,
+      "story_points": 5,
+      "status": "Backlog",
+      "dependencies": ["EE-010"],
+      "labels": ["P0-critico", "fase-1a", "area:shaders-vfx", "area:godot", "tipo:investigacion"]
+    },
+    {
+      "id": "EE-012",
+      "title": "[EE-012] Implementar PlanetQuadtreeLOD (Cube-Sphere con pool ~300 MeshInstance3D/StaticBody3D) para Tierra y Luna procedurales",
+      "description": "Construir el sistema de terreno planetario esférico basado en Cubo Esferificado con Quadtree LOD por bloques (6 caras raíz) usando un pool reciclable de ~300 nodos MeshInstance3D/StaticBody3D en C# (sin RenderingServer crudo ni godot_voxel para conservar inspector y Debug Collision Shapes). Implementar funciones de altura procedurales deterministas en 64 bits compartidas entre CPU y GPU para una Tierra de lanzamiento y una Luna procedural con cráteres.",
+      "acceptance_criteria": [
+        "El número de chunks activos con culling de frustum y horizonte se mantiene en el rango objetivo (~200-350 chunks) desde órbita hasta superficie.",
+        "Transición continua desde vista orbital hasta aterrizaje en Tierra y Luna procedural sin grietas visibles entre niveles LOD (skirts solo en malla visual).",
+        "Misma función de elevación determinista accesible desde SimCore/C# para consultar altitud AGL y SurfaceState."
+      ],
+      "sprint": "Sprint 1",
+      "milestone": "M1A — Fase 1A: Vertical Slice Tierra -> Luna Procedural",
+      "priority": "P0",
+      "estimate_hours": 32,
+      "story_points": 8,
+      "status": "Backlog",
+      "dependencies": ["EE-011"],
+      "labels": ["P0-critico", "fase-1a", "area:terreno-lola", "area:godot", "tipo:tarea"]
+    },
+    {
+      "id": "EE-013",
+      "title": "[EE-013] Implementar colisionador planetario ConcavePolygonShape3D (<3 km AGL, ThreadPool, 1/frame, sin skirts)",
+      "description": "Implementar la generación dinámica de colisiones esféricas sobre PlanetQuadtreeLOD evitando HeightMapShape3D (que cizalla en esquinas de Cube-Sphere) y los tirones BVH de 20-80 ms de Jolt: generar ConcavePolygonShape3D (32x32 o 64x64 quads máximo) únicamente para las 4-9 hojas debajo de la nave cuando AGL < 3 km, construyendo el array de triángulos en ThreadPool, amortizando máximo 1 alta de shape por frame físico y excluyendo estrictamente los skirts anti-grietas del colisionador.",
+      "acceptance_criteria": [
+        "Solo las 4-9 hojas bajo la nave con AGL < 3 km tienen ConcavePolygonShape3D activo; por encima de 3 km hay cero colisionadores de terreno activos.",
+        "Verificado con Debug -> Visible Collision Shapes que los skirts visuales no forman paredes verticales en el colisionador.",
+        "El tiempo de frame físico durante descenso rápido (< 3 km) no presenta picos > 4 ms por construcción BVH al amortizar 1 alta por frame."
+      ],
+      "sprint": "Sprint 1",
+      "milestone": "M1A — Fase 1A: Vertical Slice Tierra -> Luna Procedural",
+      "priority": "P0",
+      "estimate_hours": 26,
+      "story_points": 8,
+      "status": "Backlog",
+      "dependencies": ["EE-012"],
+      "labels": ["P0-critico", "fase-1a", "area:terreno-lola", "area:fisica-jolt", "tipo:tarea"]
+    },
+    {
+      "id": "EE-014",
+      "title": "[EE-014] Desarrollar shader atmosférico Rayleigh en caras traseras calibrado a escala 1:5 y auditar VRAM en RenderDoc",
+      "description": "Crear el shader espacial de dispersión de Rayleigh mediante ray-marching sobre una esfera transparente renderizada por sus caras traseras (back faces), ajustado al radio terrestre y altura atmosférica comprimida (0,78x) del modo 1:5 (y configurable para 1:1). Garantizar transición continua desde bóveda celeste/atardecer en plataforma hasta halo fino en el limbo orbital sin cambiar de material, verificando coste GPU y VRAM con RenderDoc en la RTX 3050.",
+      "acceptance_criteria": [
+        "El mismo material renderiza cielo diurno, atardeceres y limbo orbital sin cortes ni popping al ascender de 0 m a órbita LEO.",
+        "Coste del pase atmosférico < 2,0 ms a 1080p en RTX 3050 verificado con RenderDoc.",
+        "Compatible con Reverse-Z y sin artefactos de profundidad frente al terreno planetario."
+      ],
+      "sprint": "Sprint 1",
+      "milestone": "M1A — Fase 1A: Vertical Slice Tierra -> Luna Procedural",
+      "priority": "P1",
+      "estimate_hours": 18,
+      "story_points": 5,
+      "status": "Backlog",
+      "dependencies": ["EE-011", "EE-012"],
+      "labels": ["P1-alto", "fase-1a", "area:shaders-vfx", "tipo:tarea"]
+    },
+    {
+      "id": "EE-015",
+      "title": "[EE-015] Implementar AeroPropEngine completo: arrastre transónico, Max-Q, Barrowman 360° + presión newtoniana (sin²θ)",
+      "description": "Completar el módulo AeroPropEngine en SimCore integrando: curva de arrastre transónico Cd(Mach) con pico en Mach 0,8-1,2, cálculo de presión dinámica q y detección de cargas estructurales en Max-Q, ecuaciones de Barrowman para flujo axial subsónico (α < 10-15°) e interpolación suave hacia crossflow 360° + presión hipersónica newtoniana (proporcional a sin²θ) para garantizar estabilidad pasiva de cápsulas reentrando de espaldas con el escudo adelante (α ≈ 160-180°).",
+      "acceptance_criteria": [
+        "Tests xUnit verifican que una cápsula roma con CoM adelantado hacia el escudo se auto-estabiliza pasivamente a α ≈ 180° bajo presión newtoniana sin divergencia de Barrowman.",
+        "Un cohete con aletas cuyo CP está detrás del CG (margen >= 1 calibre) es estable en ascenso subsónico/transónico; invertir CG/CP genera par desestabilizador realista.",
+        "La presión dinámica muestra un pico claro (Max-Q) durante el ascenso transónico en 1:5."
+      ],
+      "sprint": "Sprint 2",
+      "milestone": "M1A — Fase 1A: Vertical Slice Tierra -> Luna Procedural",
+      "priority": "P0",
+      "estimate_hours": 28,
+      "story_points": 8,
+      "status": "Backlog",
+      "dependencies": ["EE-005"],
+      "labels": ["P0-critico", "fase-1a", "area:simcore", "tipo:tarea"]
+    },
+    {
+      "id": "EE-016",
+      "title": "[EE-016] Implementar oclusión aerodinámica/térmica (cofias y cono de choque TPS) y modelo térmico Sutton-Graves",
+      "description": "Añadir a AeroPropEngine el cálculo de oclusión por cofias cerradas y por el cono de choque del escudo térmico para evitar que piezas protegidas reciban arrastre o calentamiento absurdos. Conectar el flujo térmico convectivo de SuttonGravesScaled (x S^1,5) + componente radiativo aproximado con un modelo térmico por pieza (temperatura de superficie, masa ablativa consumida y fallo térmico al superar límite del material TPS).",
+      "acceptance_criteria": [
+        "Tests xUnit confirman que piezas dentro de una cofia cerrada o en la estela del escudo térmico reciben ~0 arrastre y ~0 flujo térmico directo hasta eyección o pérdida de alineación.",
+        "Una cápsula retornando desde la Luna en 1:5 calibrado consume ablador en Avcoat/PICA-X y sobrevive si mantiene el corredor; sin escudo o con LI-900 se destruye por sobrecalentamiento.",
+        "El ángulo de entrada excesivamente empinado incrementa el pico térmico y las cargas G de forma coherente."
+      ],
+      "sprint": "Sprint 2",
+      "milestone": "M1A — Fase 1A: Vertical Slice Tierra -> Luna Procedural",
+      "priority": "P0",
+      "estimate_hours": 24,
+      "story_points": 8,
+      "status": "Backlog",
+      "dependencies": ["EE-015"],
+      "labels": ["P0-critico", "fase-1a", "area:simcore", "area:materiales", "tipo:tarea"]
+    },
+    {
+      "id": "EE-017",
+      "title": "[EE-017] Implementar VesselPhysicsController (FSM de 2 modos: Jolt Local + Krakensbane <-> On-Rails) con sync atómico",
+      "description": "Implementar la máquina de estados física definitiva de exactamente 2 modos: Modo 1 (Jolt Local + Krakensbane en burbuja de ~2-5 km, con subestados Grounded_Clamped y ActiveFlight) y Modo 2 (On-Rails para Time Warp >= 5x sin empuje o restos/naves a > 2 km o > 400 m/s relativos). La transición debe leer el estado 64-bit exactamente al final de _PhysicsProcess, anular fuerzas residuales y actualizar elementos orbitales atómicamente para erradicar patadas de velocidad.",
+      "acceptance_criteria": [
+        "Alternar 20 veces consecutivas entre Jolt Local (1x) y On-Rails (>= 5x) en órbita LEO produce deriva de apoapsis/periapsis < 1 metro.",
+        "Las etapas descartadas que superan 2 km o 400 m/s relativos pasan automáticamente a On-Rails sin congelar el hilo principal.",
+        "Al reducir velocidad sobre terreno a < 0,2 m/s estable, la nave transiciona limpiamente a Grounded_Clamped respaldado por SurfaceState."
+      ],
+      "sprint": "Sprint 2",
+      "milestone": "M1A — Fase 1A: Vertical Slice Tierra -> Luna Procedural",
+      "priority": "P0",
+      "estimate_hours": 24,
+      "story_points": 8,
+      "status": "Backlog",
+      "dependencies": ["EE-009", "EE-013"],
+      "labels": ["P0-critico", "fase-1a", "area:fisica-jolt", "area:godot", "tipo:tarea"]
+    },
+    {
+      "id": "EE-018",
+      "title": "[EE-018] Implementar control de actitud completo: TVC con PID adaptativo a inercia, RCS y ruedas de reacción con saturación",
+      "description": "Integrar el sistema de guiado y control de actitud en vuelo: empuje vectorial (TVC) con límite de cardán y ganancias PID reescaladas dinámicamente según la inercia instantánea del cohete (usando solo ω medida en el término D), bloques de propulsores RCS en vacío con consumo de propelente y ruedas de reacción eléctricas que acumulan momento angular hasta saturarse (exigiendo desaturación vía RCS). Incluir modos SAS: Estabilizar, Prógrado, Retrógrado, Normal, Antinormal, Radial y Maniobra.",
+      "acceptance_criteria": [
+        "El cohete mantiene orientación estable durante toda la quema de 1.ª etapa pese a la caída del ~70% de inercia y desplazamiento de CoM.",
+        "En vacío, las ruedas de reacción acumulan momento angular visible en telemetría y dejan de generar par al saturarse hasta recibir pulsos de desaturación RCS.",
+        "Los modos SAS convergen a < 0,5° del vector objetivo sin oscilación sostenida."
+      ],
+      "sprint": "Sprint 2",
+      "milestone": "M1A — Fase 1A: Vertical Slice Tierra -> Luna Procedural",
+      "priority": "P1",
+      "estimate_hours": 16,
+      "story_points": 5,
+      "status": "Backlog",
+      "dependencies": ["EE-017"],
+      "labels": ["P1-alto", "fase-1a", "area:fisica-jolt", "area:simcore", "tipo:historia"]
+    },
+    {
+      "id": "EE-019",
+      "title": "[EE-019] Implementar integrador RK4 paso fijo (con substeps en reentrada) acoplado a OrbitalEngine64",
+      "description": "Implementar en SimCore el integrador Runge-Kutta de 4.º orden (RK4) de paso fijo en 64 bits para propagar trayectorias bajo aceleraciones no conservativas (empuje con masa variable m(t), arrastre atmosférico -v²v̂ y gravedad central), con subdivisión automática de substeps durante reentrada atmosférica de alta deceleración. Integrar con VesselPhysicsController en modo tiempo real.",
+      "acceptance_criteria": [
+        "Tests xUnit comparan RK4 contra solución analítica en caída libre, órbita circular y quemado con masa variable verificando precisión esperada de 4.º orden.",
+        "Durante reentrada lunar (deceleración > 4 g), los substeps mantienen estabilidad numérica sin explosiones térmicas ni de velocidad.",
+        "Cero asignaciones por paso de integración en SimCore."
+      ],
+      "sprint": "Sprint 3",
+      "milestone": "M1A — Fase 1A: Vertical Slice Tierra -> Luna Procedural",
+      "priority": "P0",
+      "estimate_hours": 24,
+      "story_points": 5,
+      "status": "Backlog",
+      "dependencies": ["EE-006", "EE-015"],
+      "labels": ["P0-critico", "fase-1a", "area:orbital", "area:simcore", "tipo:tarea"]
+    },
+    {
+      "id": "EE-020",
+      "title": "[EE-020] Implementar solver predictivo asíncrono RK45 adaptativo para nodos de maniobra con CancellationToken seguro",
+      "description": "Desarrollar el predictor de trayectorias para maniobras impulsivas y quemados finitos usando RK45 adaptativo (Dormand-Prince) ejecutado de forma asíncrona en background para no bloquear el hilo principal al arrastrar nodos en el MapView. Vincular estrictamente un CancellationToken a _ExitTree() de los nodos Godot para cancelar tareas al cerrar escena o recargar el AssemblyLoadContext de .NET.",
+      "acceptance_criteria": [
+        "Arrastrar los 6 ejes de un nodo de maniobra recalcula la trayectoria prevista (incluyendo parcheo de SOI lunar) en < 50 ms sin caídas de FPS.",
+        "Al cerrar el juego o recargar ensamblados en Godot 4.7.2, todas las tareas RK45 se cancelan limpiamente sin excepciones ni fugas de AssemblyLoadContext.",
+        "El cálculo de tiempo estimado de quemado t_b y punto de encendido centrado (t_nodo - t_b/2) se valida con tests xUnit."
+      ],
+      "sprint": "Sprint 3",
+      "milestone": "M1A — Fase 1A: Vertical Slice Tierra -> Luna Procedural",
+      "priority": "P0",
+      "estimate_hours": 24,
+      "story_points": 8,
+      "status": "Backlog",
+      "dependencies": ["EE-019"],
+      "labels": ["P0-critico", "fase-1a", "area:orbital", "area:godot", "tipo:tarea"]
+    },
+    {
+      "id": "EE-021",
+      "title": "[EE-021] Implementar Time Warp (1x a 100.000x), cruce de SOI sin tunneling y boil-off/baterías con cono de sombra analítico",
+      "description": "Implementar el controlador de aceleración temporal (1x, 5x, 10x, 50x, 100x, 1.000x, 10.000x, 100.000x) con topes automáticos por altitud y frenado preventivo antes de cruzar una SOI o nodo de maniobra. Implementar en SimCore el cálculo analítico de fracción de cono de sombra por órbita cuando dt > periodo_orbital / 10 para evaluar boil-off criogénico y carga solar/baterías durante Time Warp sin aliasing de eclipses (sin incluir LunarBaseCatchUpSim en v1.0).",
+      "acceptance_criteria": [
+        "Un tránsito TLI -> Luna a 100.000x frena automáticamente al borde de la SOI lunar sin atravesarla (0 tunneling).",
+        "Tests xUnit confirman que simular 100 órbitas en pasos de dt > T/10 arroja el mismo consumo de baterías y boil-off (error < 1%) que simular paso a paso sin aliasing de eclipse.",
+        "Imposible activar warp > 1x con motor encendido o dentro de la atmósfera densa (solo warp físico acotado o bloqueo seguro)."
+      ],
+      "sprint": "Sprint 3",
+      "milestone": "M1A — Fase 1A: Vertical Slice Tierra -> Luna Procedural",
+      "priority": "P0",
+      "estimate_hours": 24,
+      "story_points": 8,
+      "status": "Backlog",
+      "dependencies": ["EE-006", "EE-017"],
+      "labels": ["P0-critico", "fase-1a", "area:orbital", "area:materiales", "tipo:historia"]
+    },
+    {
+      "id": "EE-022",
+      "title": "[EE-022] Integrar guardado/carga de misiones completas (tránsito orbital y superficie rotante) con PersistenceService JSON v1",
+      "description": "Conectar PersistenceService JSON v1 al flujo completo de juego (quicksave/quickload y guardado nombrado) para persistir el estado global de tiempo, efemérides Tierra-Luna, todas las naves activas/inactivas en OrbitalState o SurfaceState, recursos restantes y nodos de maniobra activos.",
+      "acceptance_criteria": [
+        "Guardar y recargar una nave en tránsito TLI conserva la trayectoria de encuentro lunar con error < 10 m en perilunio.",
+        "Guardar y recargar una nave alunizada en la Luna procedural, incluso tras avanzar horas de rotación lunar, la restaura apoyada sobre la superficie sin enterrarse ni salir disparada.",
+        "Quicksave/quickload funciona en < 500 ms sin corrupción de referencias."
+      ],
+      "sprint": "Sprint 3",
+      "milestone": "M1A — Fase 1A: Vertical Slice Tierra -> Luna Procedural",
+      "priority": "P1",
+      "estimate_hours": 20,
+      "story_points": 5,
+      "status": "Backlog",
+      "dependencies": ["EE-007", "EE-017", "EE-021"],
+      "labels": ["P1-alto", "fase-1a", "area:persistencia", "area:godot", "tipo:historia"]
+    },
+    {
+      "id": "EE-023",
+      "title": "[EE-023] Construir Navball 3D (SubViewport 100% C#) con vectores orbitales y conmutador Superficie/Órbita/Objetivo",
+      "description": "Implementar el instrumento Navball 3D íntegramente en C# utilizando un SubViewport con esfera texturizada de horizonte artificial sincronizada al marco local de referencia de la nave. Proyectar los marcadores direccionales: Prógrado, Retrógrado, Normal, Antinormal, Radial adentro, Radial afuera, Objetivo y vector de Maniobra, más lectura digital de velocidad con conmutación manual/automática entre Superficie, Órbita y Objetivo.",
+      "acceptance_criteria": [
+        "La esfera del Navball rota con total fluidez y precisión respecto al horizonte local tanto en Tierra como en la Luna.",
+        "Todos los marcadores direccionales coinciden con los vectores calculados por OrbitalEngine64 y se ocultan limpiamente detrás del hemisferio posterior.",
+        "Conmutar Superficie <-> Órbita actualiza inmediatamente la velocidad mostrada y las direcciones Prógrado/Retrógrado."
+      ],
+      "sprint": "Sprint 4",
+      "milestone": "M1A — Fase 1A: Vertical Slice Tierra -> Luna Procedural",
+      "priority": "P0",
+      "estimate_hours": 24,
+      "story_points": 5,
+      "status": "Backlog",
+      "dependencies": ["EE-018"],
+      "labels": ["P0-critico", "fase-1a", "area:ui-hud", "area:godot", "tipo:historia"]
+    },
+    {
+      "id": "EE-024",
+      "title": "[EE-024] Construir MapView orbital 3D y planificador interactivo de nodos de maniobra (6 ejes + t_b/2)",
+      "description": "Implementar la vista de mapa orbital 3D en C# mostrando Tierra, Luna, órbita lunar, trayectoria actual y cónicas parcheadas (incluyendo entrada/salida de SOI, apoapsis, periapsis y perilunio). Incorporar el planificador interactivo de nodos de maniobra sobre la órbita permitiendo arrastrar los 6 manejadores (Prógrado/Retrógrado, Normal/Antinormal, Radial in/out), visualizar el encuentro lunar en tiempo real vía solver RK45 y mostrar el panel de Δv restante y cuenta atrás de quemado centrada en t_b/2.",
+      "acceptance_criteria": [
+        "El jugador puede crear, mover sobre la órbita, ajustar en 6 ejes y eliminar nodos de maniobra con respuesta fluida.",
+        "Al planificar una inyección TLI desde LEO, el MapView muestra la hipérbola parcheada dentro de la SOI lunar y el perilunio previsto.",
+        "El temporizador de quemado indica con exactitud el inicio en T - t_b/2 y descuenta el Δv restante durante el encendido."
+      ],
+      "sprint": "Sprint 4",
+      "milestone": "M1A — Fase 1A: Vertical Slice Tierra -> Luna Procedural",
+      "priority": "P0",
+      "estimate_hours": 34,
+      "story_points": 8,
+      "status": "Backlog",
+      "dependencies": ["EE-020", "EE-023"],
+      "labels": ["P0-critico", "fase-1a", "area:ui-hud", "area:orbital", "tipo:historia"]
+    },
+    {
+      "id": "EE-025",
+      "title": "[EE-025] Implementar TelemetryHUD, alertas de ingeniería en vuelo y 3 naves prearmadas en JSON (LEO, Sonda, Ascenso Directo)",
+      "description": "Crear el HUD de telemetría de vuelo 100% C# (altitud ASL/AGL, velocidad vertical/horizontal para alunizaje, Δv y combustible por etapa, TWR actual, presión dinámica Max-Q, temperatura TPS/ablador, aviso de separación Summerfield y estado de etapas) junto con 3 configuraciones JSON completas y calibradas para escala 1:5: Cohete Orbital LEO (2 etapas), Sonda de Impacto/Órbita Lunar (3 etapas) y Cohete Tripulado de Ascenso Directo Tierra-Luna-Tierra (4 etapas con Al-Li 2195 + Hydrolox + Avcoat).",
+      "acceptance_criteria": [
+        "Las alertas de Max-Q, sobreexpansión Summerfield, combustible bajo y límite térmico TPS se disparan con umbrales reales de SimCore.",
+        "Las 3 naves JSON son volables de extremo a extremo desde plataforma sin editar código.",
+        "El HUD mantiene claridad visual a 1080p sin saturar la pantalla ni generar asignaciones GC excesivas (sin concatenación de strings innecesaria por frame)."
+      ],
+      "sprint": "Sprint 4",
+      "milestone": "M1A — Fase 1A: Vertical Slice Tierra -> Luna Procedural",
+      "priority": "P1",
+      "estimate_hours": 22,
+      "story_points": 5,
+      "status": "Backlog",
+      "dependencies": ["EE-016", "EE-023", "EE-024"],
+      "labels": ["P1-alto", "fase-1a", "area:ui-hud", "area:persistencia", "tipo:historia"]
+    },
+    {
+      "id": "EE-026",
+      "title": "[EE-026] Ejecutar Gate Go/No-Go #2: misión completa Tierra -> Luna Procedural -> Tierra y evaluación de jugabilidad",
+      "description": "Validar el Vertical Slice completo de Fase 1A ejecutando una misión integral de Ascenso Directo (despegue en Tierra 1:5 -> LEO -> TLI -> captura LLO -> alunizaje en Luna procedural -> despegue lunar -> TEI -> reentrada escudo-adelante con Avcoat -> aterrizaje en Tierra). Auditar estabilidad física, ausencia de jitter/tunneling, presupuesto de VRAM (< 4,5 GB en RTX 3050) y evaluar honestamente si el núcleo de volar, orbitar y alunizar engancha antes de invertir en LOLA y VAB.",
+      "acceptance_criteria": [
+        "Misión completa Tierra -> Luna Procedural -> Tierra ejecutada de principio a fin sin errores críticos, sin jitter Krakensbane y sin tunneling SOI.",
+        "Consumo máximo de VRAM < 4,5 GB y RAM < 4 GB en la PC objetivo (RTX 3050 / 16 GB RAM).",
+        "Acta Go/No-Go #2 documentada con lista de ajustes de feel de vuelo antes de iniciar Fase 1B."
+      ],
+      "sprint": "Sprint 4",
+      "milestone": "M1A — Fase 1A: Vertical Slice Tierra -> Luna Procedural",
+      "priority": "P0",
+      "estimate_hours": 16,
+      "story_points": 5,
+      "status": "Backlog",
+      "dependencies": ["EE-022", "EE-025"],
+      "labels": ["P0-critico", "fase-1a", "area:qa-gate", "tipo:gate"]
+    },
+    {
+      "id": "EE-027",
+      "title": "[EE-027] Crear pipeline Python 3.12 (rasterio/pyproj/numpy/scipy) para ingestar y escalar DEM LRO LOLA 1:5 en X/Y/Z",
+      "description": "Construir en tools/ un pipeline reproducible en Python 3.12 (usando tools/.venv con rasterio, pyproj, numpy y scipy, reemplazando QGIS de 3+ GB) que descargue/ingeste un recorte del DEM Estereográfico Polar Sur de NASA LRO LOLA (zona Shackleton / Connecting Ridge C1), reproyecte a la grilla del parche polar del Cube-Sphere y escale proporcionalmente en X, Y y Z a 1:5 para conservar intactas las pendientes reales de los cráteres (evitando muros artificiales de 66,8°). Exportar tiles de altura de 16 bits.",
+      "acceptance_criteria": [
+        "El script tools/lola_pipeline.py corre de forma determinista sobre Python 3.12 dentro de tools/.venv sin requerir QGIS.",
+        "Las pendientes de cráteres exportados en 1:5 coinciden con las pendientes originales de LOLA dentro de +/- 0,5°.",
+        "Se registra explícitamente en el manifiesto del parche la equivalencia geométrica de escala (ej. torre de 2 m en 1:5 equivale a 10 m en 1:1) y los tiles 16-bit ocupan un presupuesto de disco/VRAM acotado."
+      ],
+      "sprint": "Sprint 5",
+      "milestone": "M1B — Fase 1B: Polo Sur Lunar Real (LRO LOLA + Horizon-Map)",
+      "priority": "P0",
+      "estimate_hours": 28,
+      "story_points": 8,
+      "status": "Backlog",
+      "dependencies": ["EE-026"],
+      "labels": ["P0-critico", "fase-1b", "area:terreno-lola", "area:devops-setup", "tipo:tarea"]
+    },
+    {
+      "id": "EE-028",
+      "title": "[EE-028] Implementar horneado vectorizado de Horizon-Map de 8 acimuts (2xRGBA8, 20-25 m/px, ~16-32 MB BC7/KTX2)",
+      "description": "Extender el pipeline Python de tools/ para calcular de forma vectorizada con NumPy/SciPy el ángulo máximo de elevación del horizonte en 8 acimuts (cada 45°) alrededor de cada píxel del parche polar LOLA a una resolución de 20-25 m/px. Empaquetar los 8 canales en 2 texturas RGBA8 listas para compresión KTX2/BC7 (~16-32 MB totales en VRAM) que permitan sombra propia a escala kilométrica para cráteres PSR y crestas de iluminación permanente.",
+      "acceptance_criteria": [
+        "El generador produce 2 texturas RGBA8 válidas con los 8 acimuts normalizados y verificados contra perfiles topográficos de Shackleton y Connecting Ridge C1.",
+        "El tamaño total de las texturas comprimidas KTX2/BC7 en VRAM no supera los 32 MB.",
+        "Tiempo de ejecución del horneado documentado y reproducible mediante un solo comando Python."
+      ],
+      "sprint": "Sprint 5",
+      "milestone": "M1B — Fase 1B: Polo Sur Lunar Real (LRO LOLA + Horizon-Map)",
+      "priority": "P0",
+      "estimate_hours": 26,
+      "story_points": 8,
+      "status": "Backlog",
+      "dependencies": ["EE-027"],
+      "labels": ["P0-critico", "fase-1b", "area:terreno-lola", "area:shaders-vfx", "tipo:tarea"]
+    },
+    {
+      "id": "EE-029",
+      "title": "[EE-029] Integrar parche polar LOLA 16-bit en PlanetQuadtreeLOD con blending sin costuras y colisiones ConcavePolygonShape3D",
+      "description": "Conectar los tiles de elevación 16-bit de LOLA al muestreador de PlanetQuadtreeLOD (CPU y GPU) para la región del polo sur lunar, aplicando una banda de transición suave (blending radial) hacia el terreno procedural del resto de la Luna. Verificar que ConcavePolygonShape3D refleje fielmente el relieve de LOLA al descender por debajo de 3 km AGL.",
+      "acceptance_criteria": [
+        "No existen escalones ni costuras visibles ni físicas en el borde entre el parche LOLA y la Luna procedural.",
+        "La altura consultada por CPU (SurfaceState/altímetro AGL) coincide con la malla visual y el colisionador Jolt con error < 0,15 m.",
+        "El rendimiento de subdivisión LOD y creación de colisionadores mantiene 60 FPS en descenso hacia el borde de Shackleton."
+      ],
+      "sprint": "Sprint 5",
+      "milestone": "M1B — Fase 1B: Polo Sur Lunar Real (LRO LOLA + Horizon-Map)",
+      "priority": "P0",
+      "estimate_hours": 28,
+      "story_points": 8,
+      "status": "Backlog",
+      "dependencies": ["EE-027", "EE-013"],
+      "labels": ["P0-critico", "fase-1b", "area:terreno-lola", "area:godot", "tipo:tarea"]
+    },
+    {
+      "id": "EE-030",
+      "title": "[EE-030] Desarrollar shader LunarHorizonTerrain (Self-Shadowing 8 acimuts, penumbra solar 0,53° y oscuridad PSR)",
+      "description": "Implementar el shader espacial LunarHorizonTerrain para el polo sur lunar muestreando las 2 texturas RGBA8 del Horizon-Map según el vector solar instantáneo (que gira 360° a ±1,54° de elevación), interpolando entre acimuts adyacentes y aplicando suavizado de penumbra con el diámetro angular solar real de 0,53°. Garantizar que los fondos de cráteres PSR permanezcan en oscuridad profunda (sin el fallo gris claro de Cascade Shadow Maps) y ajustar la respuesta fotométrica del regolito lunar.",
+      "acceptance_criteria": [
+        "Al rotar el Sol 360° en el polo sur, las crestas elevadas de Shackleton y C1 permanecen iluminadas mientras los fondos PSR quedan en sombra negra profunda a distancias > 10 km.",
+        "La transición luz/sombra muestra penumbra realista acorde al disco solar de 0,53° sin banding agresivo entre los 8 acimuts.",
+        "Verificado con RenderDoc que el shader y sus texturas encajan holgadamente en el presupuesto de 6 GB VRAM de la RTX 3050."
+      ],
+      "sprint": "Sprint 5",
+      "milestone": "M1B — Fase 1B: Polo Sur Lunar Real (LRO LOLA + Horizon-Map)",
+      "priority": "P0",
+      "estimate_hours": 24,
+      "story_points": 8,
+      "status": "Backlog",
+      "dependencies": ["EE-028", "EE-029"],
+      "labels": ["P0-critico", "fase-1b", "area:shaders-vfx", "area:terreno-lola", "tipo:tarea"]
+    },
+    {
+      "id": "EE-031",
+      "title": "[EE-031] Implementar Ground Clamps y asentamiento estable en pendientes polares LOLA + validación VRAM",
+      "description": "Implementar el mecanismo de Ground Clamps y bloqueo estable en superficie para módulos alunizados en pendientes reales del parche polar LOLA: detección de contacto estable (v < 0,2 m/s, velocidad angular baja), anclaje sin micro-deslizamientos ni vibración en Jolt, guardado limpio en SurfaceState y liberación instantánea al encender motores para el ascenso de retorno.",
+      "acceptance_criteria": [
+        "Una nave con patas de alunizaje posada en una pendiente de 10-15° en Shackleton se estabiliza en Grounded_Clamped sin deslizarse ni vibrar tras 5 minutos ni tras Time Warp.",
+        "Encender el motor de ascenso libera los Ground Clamps sin impulsos espurios ni colisiones fantasma.",
+        "Presupuesto total de VRAM de la escena polar completa < 4,8 GB en RTX 3050."
+      ],
+      "sprint": "Sprint 5",
+      "milestone": "M1B — Fase 1B: Polo Sur Lunar Real (LRO LOLA + Horizon-Map)",
+      "priority": "P1",
+      "estimate_hours": 18,
+      "story_points": 5,
+      "status": "Backlog",
+      "dependencies": ["EE-029", "EE-030", "EE-017"],
+      "labels": ["P1-alto", "fase-1b", "area:fisica-jolt", "area:qa-gate", "tipo:historia"]
+    },
+    {
+      "id": "EE-032",
+      "title": "[EE-032] Implementar VabPartGraph 100% C# (grafo de piezas, nodos de anclaje y serialización JSON bidireccional)",
+      "description": "Construir el modelo de datos del Edificio de Ensamblaje (VAB) íntegramente en C#: grafo/árbol de piezas con pieza raíz, nodos de anclaje axiales (top/bottom) y radiales, validación de conectividad al separar etapas o desacoplar subárboles, y serialización/deserialización 100% compatible con el formato JSON v1 de naves usado en vuelo.",
+      "acceptance_criteria": [
+        "Tests xUnit verifican inserción, re-parenting, clonación de subárboles, borrado y división de subgrafos por desacoplador sin nodos huérfanos.",
+        "Cualquier nave creada en VabPartGraph exporta al mismo JSON v1 consumido por SimCore y VesselPhysicsController.",
+        "Tiempo de reconstrucción del grafo para una nave de 60 piezas < 1 ms."
+      ],
+      "sprint": "Sprint 6",
+      "milestone": "M2 — Fase 2: VAB 15 Piezas, Materiales Core y Producto 1.0",
+      "priority": "P0",
+      "estimate_hours": 28,
+      "story_points": 8,
+      "status": "Backlog",
+      "dependencies": ["EE-007", "EE-031"],
+      "labels": ["P0-critico", "fase-2", "area:vab", "area:simcore", "tipo:tarea"]
+    },
+    {
+      "id": "EE-033",
+      "title": "[EE-033] Construir editor 3D del VAB: colocación con snap, simetría radial (2x-6x), gestor de staging y cámara orbital",
+      "description": "Implementar la interfaz 3D interactiva del VAB en Godot 4.7.2 (100% C#): selección desde paleta de piezas, raycast con snap magnético a nodos axiales y superficie radial, simetría radial 2x/3x/4x/6x, editor drag-and-drop de secuencia de etapas (motores, desacopladores, cofias, paracaídas) y cámara orbital suave alrededor del cohete.",
+      "acceptance_criteria": [
+        "El jugador puede ensamblar desde cero un cohete de 3-4 etapas con boosters en simetría 4x y reordenar sus etapas sin glitches de posicionamiento.",
+        "Las piezas colocadas en simetría actualizan su staging y propiedades en conjunto.",
+        "Transición directa del botón 'Lanzar' desde el VAB hacia la plataforma de lanzamiento instanciando el RigidBody3D compuesto."
+      ],
+      "sprint": "Sprint 6",
+      "milestone": "M2 — Fase 2: VAB 15 Piezas, Materiales Core y Producto 1.0",
+      "priority": "P0",
+      "estimate_hours": 38,
+      "story_points": 13,
+      "status": "Backlog",
+      "dependencies": ["EE-032"],
+      "labels": ["P0-critico", "fase-2", "area:vab", "area:godot", "tipo:historia"]
+    },
+    {
+      "id": "EE-034",
+      "title": "[EE-034] Implementar Undo/Redo, guardado/carga de planos en VAB y generador simple de cofias procedurales",
+      "description": "Añadir el patrón Command para Undo/Redo ilimitado (Ctrl+Z / Ctrl+Y) en todas las operaciones del VAB (añadir, mover, borrar, cambiar simetría, material, propelente o staging), diálogo de guardar/cargar planos nombrados en disco y generador de cofias aerodinámicas procedurales simples que protejan la carga útil y habiliten automáticamente la oclusión de AeroPropEngine.",
+      "acceptance_criteria": [
+        "Deshacer y rehacer 25 operaciones mezcladas (incluyendo simetría y cambios de material) restaura exactamente el grafo, staging y telemetría.",
+        "Las cofias envuelven correctamente la carga útil, se separan en dos valvas al activar su etapa y activan la oclusión aerodinámica/térmica mientras están cerradas.",
+        "Los planos guardados se listan, cargan y sobreescriben sin corromper archivos previos."
+      ],
+      "sprint": "Sprint 6",
+      "milestone": "M2 — Fase 2: VAB 15 Piezas, Materiales Core y Producto 1.0",
+      "priority": "P0",
+      "estimate_hours": 28,
+      "story_points": 8,
+      "status": "Backlog",
+      "dependencies": ["EE-033"],
+      "labels": ["P0-critico", "fase-2", "area:vab", "area:persistencia", "tipo:historia"]
+    },
+    {
+      "id": "EE-035",
+      "title": "[EE-035] Implementar calculadora de ingeniería en vivo en el VAB (Δv, TWR, CG lleno/vacío, CP Barrowman y alertas)",
+      "description": "Integrar la retroalimentación de ingeniería en tiempo real dentro del VAB consumiendo directamente SimCore: tabla por etapa de Δv (nivel del mar y vacío), TWR terrestre y lunar, masa húmeda/seca, fracción estructural efectiva ε; gizmos 3D superpuestos de Centro de Gravedad lleno, Centro de Gravedad vacío y Centro de Presión de Barrowman; y panel de alertas automáticas (TWR < 1 al despegue, margen estático < 1 calibre, sobreexpansión Summerfield en 1.ª etapa, incompatibilidad de material/propelente o falta de escudo TPS).",
+      "acceptance_criteria": [
+        "Cada edición de pieza, tanque, material o propelente recalcula Δv, TWR, CG y CP en < 16 ms.",
+        "Los valores de Δv y TWR mostrados en el VAB coinciden al 100% con los medidos luego en vuelo.",
+        "Colocar un motor de vacío en la etapa 0 o dejar el CP delante del CG dispara inmediatamente su alerta explicativa en el panel de ingeniería."
+      ],
+      "sprint": "Sprint 6",
+      "milestone": "M2 — Fase 2: VAB 15 Piezas, Materiales Core y Producto 1.0",
+      "priority": "P0",
+      "estimate_hours": 30,
+      "story_points": 8,
+      "status": "Backlog",
+      "dependencies": ["EE-033", "EE-015"],
+      "labels": ["P0-critico", "fase-2", "area:vab", "area:ui-hud", "tipo:historia"]
+    },
+    {
+      "id": "EE-036",
+      "title": "[EE-036] Definir catálogo acotado de 12-15 piezas funcionales del Capítulo 1 en JSON",
+      "description": "Especificar y balancear el catálogo acotado de 12 a 15 piezas necesarias y suficientes para todo el Capítulo 1 (Ascenso Directo Tierra-Luna-Tierra) en Data/Parts/*.json: 1 cápsula tripulada, 1 escudo térmico configurable por TPS, 1 paracaídas principal/drogue, 3 tamaños de tanques configurables por aleación/propelente, 3 motores líquidos (1.ª etapa SL Kerolox, etapa superior Vacío Hydrolox, motor compacto de alunizaje/ascenso lunar), 1 booster sólido APCP, 1 desacoplador axial + 1 radial, 1 base de cofia, 1 set de patas de alunizaje, 1 bloque RCS + batería/aleta aerodinámica.",
+      "acceptance_criteria": [
+        "Todas las piezas están definidas en JSON con dimensiones físicas, masas base, nodos de anclaje, coste y parámetros aerodinámicos/propulsivos verificados.",
+        "El catálogo permite construir desde un cohete sonda simple hasta un lanzador lunar de 4 etapas de Ascenso Directo sin redundancia ni bloat.",
+        "Tests xUnit validan integridad referencial y física de todo el catálogo JSON."
+      ],
+      "sprint": "Sprint 7",
+      "milestone": "M2 — Fase 2: VAB 15 Piezas, Materiales Core y Producto 1.0",
+      "priority": "P0",
+      "estimate_hours": 32,
+      "story_points": 8,
+      "status": "Backlog",
+      "dependencies": ["EE-032", "EE-005"],
+      "labels": ["P0-critico", "fase-2", "area:materiales", "area:vab", "tipo:tarea"]
+    },
+    {
+      "id": "EE-037",
+      "title": "[EE-037] Implementar 3 propelentes core (APCP, Kerolox, Hydrolox) con densidades reales, O/F y boil-off analítico",
+      "description": "Implementar en SimCore y VAB los 3 propelentes del Capítulo 1 con propiedades físicas reales: Sólido APCP (alto empuje, no regulable ni reiniciable, sin boil-off), Kerolox RP-1/LOX (alta densidad, ~2,5x más denso que Hydrolox, boil-off bajo de LOX a 90 K) e Hydrolox LH₂/LOX (máximo Isp en vacío 442-452 s, muy baja densidad 0,32-0,36 g/cm³ que exige tanques grandes, boil-off pasivo severo de LH₂ a 20,4 K durante estancias largas).",
+      "acceptance_criteria": [
+        "Cambiar el propelente de un tanque en el VAB actualiza automáticamente su masa de propelente según la densidad real y relación O/F, cambiando tamaño/masa de la etapa.",
+        "El motor sólido APCP no puede apagarse ni regularse tras la ignición; los líquidos respetan límites de reinicios y acelerador.",
+        "Durante un tránsito lunar y estancia en LLO, Hydrolox sufre pérdidas realistas por boil-off pasivo modeladas analíticamente en Time Warp."
+      ],
+      "sprint": "Sprint 7",
+      "milestone": "M2 — Fase 2: VAB 15 Piezas, Materiales Core y Producto 1.0",
+      "priority": "P0",
+      "estimate_hours": 30,
+      "story_points": 8,
+      "status": "Backlog",
+      "dependencies": ["EE-036", "EE-021"],
+      "labels": ["P0-critico", "fase-2", "area:materiales", "area:simcore", "tipo:historia"]
+    },
+    {
+      "id": "EE-038",
+      "title": "[EE-038] Implementar 4 aleaciones estructurales (304L, 301 FH, Al 2219, Al-Li 2195) y 2 sistemas TPS (LI-900 vs Avcoat/PICA-X)",
+      "description": "Implementar la ciencia de materiales core del Capítulo 1 afectando directamente la fracción seca ε (con leyes de escalado 1:5), coste, compatibilidad térmica y criogénica: Acero 304L (barato, pesado), Acero 301 Full-Hard (resistente y tolerante a temperatura, advertencia de fragilización H₂), Aluminio 2219-T87 (soldable por arco, salto criogénico), Al-Li 2195-T8 (más ligero y +30-40% resistente, exige desbloquear soldadura FSW); y 2 sistemas de protección térmica: losetas cerámicas LI-900 (reutilizables, solo válidas hasta retorno LEO) frente a ablativos Avcoat / PICA-X (obligatorios para retorno lunar).",
+      "acceptance_criteria": [
+        "Seleccionar Al-Li 2195 reduce de forma medible la fracción seca ε respecto a 304L/2219 en la calculadora del VAB, haciendo viable el Ascenso Directo lunar.",
+        "En pruebas de vuelo 1:5 calibrado, una cápsula con LI-900 sobrevive retorno desde LEO pero falla en retorno lunar; con Avcoat/PICA-X sobrevive el retorno lunar.",
+        "Intentar usar Al-Li 2195 antes de desbloquear FSW aparece bloqueado con explicación de ingeniería real."
+      ],
+      "sprint": "Sprint 7",
+      "milestone": "M2 — Fase 2: VAB 15 Piezas, Materiales Core y Producto 1.0",
+      "priority": "P0",
+      "estimate_hours": 32,
+      "story_points": 8,
+      "status": "Backlog",
+      "dependencies": ["EE-036", "EE-016"],
+      "labels": ["P0-critico", "fase-2", "area:materiales", "area:simcore", "tipo:historia"]
+    },
+    {
+      "id": "EE-039",
+      "title": "[EE-039] Implementar Economía de Plataforma, límite de masa en rampa y árbol de progresión del Capítulo 1",
+      "description": "Implementar el sistema económico y de restricción física de plataforma requerido por la auditoría para evitar que el jugador resuelva el juego apilando 5.000 t de boosters sólidos baratos: presupuesto por misión/programa, límite de masa máxima soportada por la rampa (mejorable por hitos) y progresión de materiales/tecnologías (301 FH, Al 2219, FSW + Al-Li 2195, Hydrolox, Avcoat/PICA-X) desbloqueadas al cumplir objetivos reales de vuelo y telemetría (suborbital, Max-Q, órbita LEO, retorno térmico, sobrevuelo lunar).",
+      "acceptance_criteria": [
+        "El VAB muestra coste total vs presupuesto disponible y masa en plataforma vs límite de rampa, impidiendo lanzar si se exceden.",
+        "Completar hitos de vuelo desbloquea progresivamente Al 2219, Hydrolox, FSW/Al-Li 2195 y Avcoat/PICA-X en el archivo de partida JSON.",
+        "El balance impide llegar a la Luna únicamente spameando boosters sólidos APCP dentro del límite de masa de plataforma."
+      ],
+      "sprint": "Sprint 7",
+      "milestone": "M2 — Fase 2: VAB 15 Piezas, Materiales Core y Producto 1.0",
+      "priority": "P0",
+      "estimate_hours": 30,
+      "story_points": 8,
+      "status": "Backlog",
+      "dependencies": ["EE-037", "EE-038"],
+      "labels": ["P0-critico", "fase-2", "area:materiales", "area:vab", "tipo:historia"]
+    },
+    {
+      "id": "EE-040",
+      "title": "[EE-040] Modelar en Blender (.glb en Git LFS) las 12-15 piezas del VAB y la plataforma de lanzamiento",
+      "description": "Crear los modelos 3D definitivos del Capítulo 1 en Blender LTS exportados a .glb (rastreados por Git LFS) con proporciones consistentes, pivotes limpios y colisionadores primitivos/convexos sin escalado no uniforme (regla estricta de Jolt Physics): cápsula, escudo TPS, paracaídas, tanques de 3 diámetros/alturas, 3 motores con toberas diferenciadas (SL compacta vs campana gigante de vacío), booster sólido, desacopladores, patas animadas, bloque RCS y plataforma de lanzamiento con torre.",
+      "acceptance_criteria": [
+        "Las 12-15 piezas del catálogo y la plataforma reemplazan completamente las cajas placeholder con estética aeroespacial coherente.",
+        "Todos los CollisionShape3D asociados tienen escala exacta (1, 1, 1) sin advertencias de Jolt en consola.",
+        "Animación de despliegue de patas de alunizaje y apertura de paracaídas funcionando correctamente."
+      ],
+      "sprint": "Sprint 8",
+      "milestone": "M2 — Fase 2: VAB 15 Piezas, Materiales Core y Producto 1.0",
+      "priority": "P1",
+      "estimate_hours": 52,
+      "story_points": 13,
+      "status": "Backlog",
+      "dependencies": ["EE-036"],
+      "labels": ["P1-alto", "fase-2", "area:arte-audio", "area:godot", "tipo:tarea"]
+    },
+    {
+      "id": "EE-041",
+      "title": "[EE-041] Crear pipeline de texturas PBR (Material Maker / Krita) exportadas a KTX2/BC7 respetando 6 GB VRAM",
+      "description": "Producir materiales PBR metálicos y térmicos diferenciados visualmente por aleación/TPS (brillo metálico de acero 304L/301, pintura/anodizado de Al 2219, panelado soldado FSW de Al-Li 2195, losetas negras LI-900, textura ablativa Avcoat/PICA-X) utilizando Material Maker y Krita, importados en Godot 4.7.2 con compresión VRAM KTX2/BC7 para mantenerse dentro del techo de 6 GB VRAM de la RTX 3050.",
+      "acceptance_criteria": [
+        "Cambiar el material de un tanque o escudo térmico en el VAB actualiza inmediatamente su apariencia PBR en 3D.",
+        "Todas las texturas de piezas usan compresión VRAM (KTX2/BC7) y mipmaps configurados.",
+        "El consumo adicional de VRAM del catálogo completo de piezas + plataforma es < 350 MB."
+      ],
+      "sprint": "Sprint 8",
+      "milestone": "M2 — Fase 2: VAB 15 Piezas, Materiales Core y Producto 1.0",
+      "priority": "P1",
+      "estimate_hours": 30,
+      "story_points": 8,
+      "status": "Backlog",
+      "dependencies": ["EE-040", "EE-038"],
+      "labels": ["P1-alto", "fase-2", "area:arte-audio", "area:shaders-vfx", "tipo:tarea"]
+    },
+    {
+      "id": "EE-042",
+      "title": "[EE-042] Implementar shaders/VFX de plumas de motor adaptativas a presión ambiente y plasma de reentrada",
+      "description": "Crear efectos visuales físicamente motivados en Forward+ Vulkan: plumas de escape volumétricas/shader que cambian de chorro estrecho con diamantes de Mach al nivel del mar a campana ancha difusa en vacío según P_atm (con paleta diferenciada para APCP, Kerolox e Hydrolox), partículas de polvo al alunizar y envoltura de plasma de reentrada modulada por el flujo térmico SuttonGravesScaled.",
+      "acceptance_criteria": [
+        "Las plumas se expanden progresivamente al ascender desde 101.325 Pa hasta vacío y distinguen visualmente APCP (humo denso), Kerolox (naranja brillante) e Hydrolox (azul translúcido).",
+        "El plasma de reentrada aparece y brilla en proporción al flujo térmico real de Sutton-Graves sin romper el Tonemap/Bloom en Viewport Único.",
+        "Los efectos mantienen >= 60 FPS en la RTX 3050 durante despegue con 4 boosters."
+      ],
+      "sprint": "Sprint 8",
+      "milestone": "M2 — Fase 2: VAB 15 Piezas, Materiales Core y Producto 1.0",
+      "priority": "P1",
+      "estimate_hours": 30,
+      "story_points": 8,
+      "status": "Backlog",
+      "dependencies": ["EE-040", "EE-016"],
+      "labels": ["P1-alto", "fase-2", "area:shaders-vfx", "area:arte-audio", "tipo:historia"]
+    },
+    {
+      "id": "EE-043",
+      "title": "[EE-043] Integrar diseño de audio dinámico (motores, Max-Q, atenuación en vacío, staging y alarmas)",
+      "description": "Producir e integrar los efectos de sonido (Audacity + buses de audio de Godot 4) modulados por física real: rugido de ignición/empuje proporcional al throttle y densidad atmosférica (atenuándose con filtro pasa-bajos al acercarse al vacío), vibración aerodinámica en Max-Q, golpe mecánico de desacopladores y cofias, pulsos RCS, alarmas de ingeniería y feedback sutil de UI en VAB.",
+      "acceptance_criteria": [
+        "El audio externo del motor se atenúa de forma progresiva con la caída de densidad atmosférica hasta el silencio externo del vacío (conservando transmisión estructural tenue en cámara cabina/cercana).",
+        "Controles independientes de volumen (Maestro, Motores, UI/Alarmas) guardados en configuración.",
+        "Cero clics, distorsiones o saturación durante separaciones múltiples."
+      ],
+      "sprint": "Sprint 8",
+      "milestone": "M2 — Fase 2: VAB 15 Piezas, Materiales Core y Producto 1.0",
+      "priority": "P2",
+      "estimate_hours": 24,
+      "story_points": 5,
+      "status": "Backlog",
+      "dependencies": ["EE-042"],
+      "labels": ["P2-medio", "fase-2", "area:arte-audio", "area:godot", "tipo:historia"]
+    },
+    {
+      "id": "EE-044",
+      "title": "[EE-044] Crear 3 misiones tutorial progresivas (Suborbital/Max-Q, Órbita LEO + LI-900, Ascenso Directo Lunar + Avcoat)",
+      "description": "Diseñar e implementar las 3 misiones guiadas del Capítulo 1 que enseñan la física real sin muros de texto aburridos: Misión 1 (Cohete sonda APCP/Kerolox: TWR, estabilidad CG/CP de Barrowman y atravesar Max-Q), Misión 2 (Lanzador 2 etapas a LEO: giro gravitatorio, staging, Summerfield y reentrada LEO con LI-900) y Misión 3 (Ascenso Directo al Polo Sur Lunar LOLA: nodos de maniobra TLI/LOI, alunizaje en Shackleton, despegue lunar y retorno atmosférico con Avcoat/PICA-X).",
+      "acceptance_criteria": [
+        "Cada misión incluye objetivos claros verificados automáticamente contra eventos de SimCore, pistas contextuales opcionales y resumen post-misión de telemetría.",
+        "Un jugador nuevo puede completar la Misión 1 y 2 sin leer documentación externa gracias a las indicaciones del VAB, Navball y MapView.",
+        "La Misión 3 guía hasta un alunizaje válido en el parche polar LOLA y el retorno seguro a Tierra."
+      ],
+      "sprint": "Sprint 9",
+      "milestone": "M2 — Fase 2: VAB 15 Piezas, Materiales Core y Producto 1.0",
+      "priority": "P0",
+      "estimate_hours": 40,
+      "story_points": 13,
+      "status": "Backlog",
+      "dependencies": ["EE-035", "EE-039", "EE-042"],
+      "labels": ["P0-critico", "fase-2", "area:ui-hud", "area:vab", "tipo:historia"]
+    },
+    {
+      "id": "EE-045",
+      "title": "[EE-045] Pulir UX/UI completa, menú principal, selector de escala (1:5 por defecto vs 1:1 realista) y recuperación de fallos",
+      "description": "Unificar la experiencia completa del producto 1.0: menú principal, gestor de campañas/partidas, pantalla de configuración gráfica/controles/audio, selector de modo de escala al crear campaña (1:5 calibrada por defecto vs 1:1 realista con advertencia de duración), pantalla de resumen de fallo con causa física exacta (ej. 'Fallo térmico TPS: flujo excedió límite de LI-900' o 'Separación de flujo Summerfield') y botones rápidos de Revertir a VAB / Revertir a Plataforma.",
+      "acceptance_criteria": [
+        "El jugador puede revertir al VAB o a la plataforma en 1 clic tras cualquier fallo sin perder su plano ni esperar recargas largas.",
+        "Cada destrucción de pieza o fallo de misión muestra la causa física real calculada por SimCore.",
+        "Crear una campaña en modo 1:1 realista aplica automáticamente los parámetros 1:1 de SimRulesConfig."
+      ],
+      "sprint": "Sprint 9",
+      "milestone": "M2 — Fase 2: VAB 15 Piezas, Materiales Core y Producto 1.0",
+      "priority": "P1",
+      "estimate_hours": 32,
+      "story_points": 8,
+      "status": "Backlog",
+      "dependencies": ["EE-044", "EE-022"],
+      "labels": ["P1-alto", "fase-2", "area:ui-hud", "area:persistencia", "tipo:historia"]
+    },
+    {
+      "id": "EE-046",
+      "title": "[EE-046] Calibración fina de balance de campaña 1:5 (economía, masas secas y progresión 3-4 etapas)",
+      "description": "Realizar una campaña completa de prueba de principio a fin calibrando costes, límites de masa en plataforma, densidades y factores de escalado 1:5 para garantizar una curva de dificultad exigente pero justa donde la progresión de materiales (304L -> 301 -> Al 2219 -> Al-Li 2195 + Hydrolox + Avcoat/PICA-X) se sienta orgánicamente necesaria.",
+      "acceptance_criteria": [
+        "Confirmado en juego real que no existen exploits triviales (SSTO barato ni torres infinitas de boosters sólidos).",
+        "Un diseño bien pensado de 3-4 etapas con Al-Li 2195 y Hydrolox logra el viaje redondo Tierra-Luna-Tierra con margen razonable (~5-10% Δv).",
+        "Suite SimCore.Tests actualizada con los valores definitivos congelados para 1.0."
+      ],
+      "sprint": "Sprint 9",
+      "milestone": "M2 — Fase 2: VAB 15 Piezas, Materiales Core y Producto 1.0",
+      "priority": "P0",
+      "estimate_hours": 26,
+      "story_points": 8,
+      "status": "Backlog",
+      "dependencies": ["EE-039", "EE-044"],
+      "labels": ["P0-critico", "fase-2", "area:materiales", "area:qa-gate", "tipo:tarea"]
+    },
+    {
+      "id": "EE-047",
+      "title": "[EE-047] Optimizar rendimiento CPU/GC (.NET) y VRAM para sostener 60 FPS en Ryzen 5 5500 + RTX 3050 (6 GB) + 16 GB RAM",
+      "description": "Ejecutar una pasada dedicada de optimización midiendo con Visual Studio 2026 Diagnostic Tools (heap .NET y pausas GC), profiler de Godot y RenderDoc en la máquina objetivo: eliminar asignaciones por frame en _Process/_PhysicsProcess, auditar copias C# -> C++ en PackedVector3Array del generador de terreno, validar techo de VRAM (< 4,8 GB en 1080p) y RAM (< 5 GB) en todos los escenarios (VAB, ascenso Max-Q, MapView, alunizaje polar LOLA y reentrada).",
+      "acceptance_criteria": [
+        "Frame rate estable >= 60 FPS a 1080p en RTX 3050 con p99 de frame time < 20 ms en ascenso, alunizaje polar y reentrada.",
+        "Cero pausas GC perceptibles (Gen2 = 0 durante vuelo continuo de 10 minutos) verificado con VS 2026 Diagnostic Tools.",
+        "Pico de VRAM <= 4,8 GB y RAM total del proceso <= 5 GB."
+      ],
+      "sprint": "Sprint 9",
+      "milestone": "M2 — Fase 2: VAB 15 Piezas, Materiales Core y Producto 1.0",
+      "priority": "P1",
+      "estimate_hours": 22,
+      "story_points": 5,
+      "status": "Backlog",
+      "dependencies": ["EE-042", "EE-045"],
+      "labels": ["P1-alto", "fase-2", "area:qa-gate", "area:simcore", "area:shaders-vfx", "tipo:tarea"]
+    },
+    {
+      "id": "EE-048",
+      "title": "[EE-048] Ejecutar suite integral de QA y regresión (físicas, guardado/carga, VAB y 3 misiones)",
+      "description": "Construir y ejecutar la matriz completa de QA previa a release 1.0 cubriendo todos los tests unitarios/integración en SimCore.Tests y escenarios manuales críticos en Godot: guardado/carga en órbita y superficie, Time Warp 100.000x, Undo/Redo del VAB, fallos térmicos/Summerfield, alunizaje en Shackleton y las 3 misiones tutorial en modos 1:5 y 1:1.",
+      "acceptance_criteria": [
+        "0 bugs bloqueantes (P0) y 0 bugs severos (P1) abiertos al cierre de QA.",
+        "100% de SimCore.Tests en verde y matriz de pruebas de regresión firmada.",
+        "Verificada ausencia de errores/warnings críticos en consola de Godot durante una sesión continua de 60 minutos."
+      ],
+      "sprint": "Sprint 10",
+      "milestone": "M2 — Fase 2: VAB 15 Piezas, Materiales Core y Producto 1.0",
+      "priority": "P0",
+      "estimate_hours": 34,
+      "story_points": 8,
+      "status": "Backlog",
+      "dependencies": ["EE-046", "EE-047"],
+      "labels": ["P0-critico", "fase-2", "area:qa-gate", "tipo:tarea"]
+    },
+    {
+      "id": "EE-049",
+      "title": "[EE-049] Configurar exportación y empaquetado automatizado Windows x64 (Godot 4.7.2 .NET)",
+      "description": "Configurar la plantilla de exportación Windows x64 de Godot 4.7.2 (.NET) en modo Release, automatizar la generación del paquete distribuible (.zip limpio con ejecutables, .pck, ensamblados .NET y licencia/notas de versión) y probar la ejecución limpia en un directorio aislado sin el editor instalado.",
+      "acceptance_criteria": [
+        "Un script reproducible genera el build Release Windows x64 empaquetado sin intervención manual.",
+        "El build exportado arranca fuera del proyecto de desarrollo, guarda partidas en user:// correctamente y no depende de rutas absolutas locales.",
+        "Tamaño del paquete documentado y razonable (sin incluir archivos fuente .blend ni raw DEM LOLA)."
+      ],
+      "sprint": "Sprint 10",
+      "milestone": "M2 — Fase 2: VAB 15 Piezas, Materiales Core y Producto 1.0",
+      "priority": "P1",
+      "estimate_hours": 20,
+      "story_points": 5,
+      "status": "Backlog",
+      "dependencies": ["EE-048"],
+      "labels": ["P1-alto", "fase-2", "area:devops-setup", "tipo:tarea"]
+    },
+    {
+      "id": "EE-050",
+      "title": "[EE-050] Conducir ronda de playtesting externo con terceros y aplicar parches de usabilidad/bugs",
+      "description": "Entregar el build RC de Producto 1.0 a un grupo acotado de playtesters externos (amigos/comunidad de simulación espacial), recolectar feedback estructurado sobre claridad del VAB, lectura del Navball/MapView, curva de dificultad 1:5 y estabilidad en otras PCs, priorizar hallazgos y aplicar una ronda controlada de fixes.",
+      "acceptance_criteria": [
+        "Al menos 5 sesiones completas de playtesting externo registradas con feedback accionable.",
+        "Todos los bugs bloqueantes o de fricción severa en el onboarding del VAB/MapView corregidos y re-verificados.",
+        "Los testers logran completar al menos la Misión 2 (LEO) sin asistencia directa del desarrollador."
+      ],
+      "sprint": "Sprint 10",
+      "milestone": "M2 — Fase 2: VAB 15 Piezas, Materiales Core y Producto 1.0",
+      "priority": "P0",
+      "estimate_hours": 44,
+      "story_points": 13,
+      "status": "Backlog",
+      "dependencies": ["EE-049"],
+      "labels": ["P0-critico", "fase-2", "area:qa-gate", "tipo:historia"]
+    },
+    {
+      "id": "EE-051",
+      "title": "[EE-051] Publicar Producto 1.0 (Capítulo 1 Completo) y ejecutar decisión estratégica Go/No-Go #3 para Capítulo 2",
+      "description": "Etiquetar y publicar el release oficial v1.0.0 del Capítulo 1 (Ascenso Directo Tierra-Luna-Tierra + VAB 15 piezas + Polo Sur LOLA + Materiales Core) y realizar el cierre estratégico Go/No-Go #3: evaluar recepción de jugadores, horas invertidas, sostenibilidad personal y decidir si se abre el desarrollo del Capítulo 2 (Fases 3-5) o se consolida el Producto 1.0.",
+      "acceptance_criteria": [
+        "Tag v1.0.0 publicado en GitHub Releases con notas de versión y paquete Windows x64 verificado.",
+        "Retrospectiva de métricas reales (horas reales vs estimadas 1.000-1.500 h) documentada.",
+        "Decisión formal Go/No-Go #3 documentada antes de descongelar cualquier épica del Capítulo 2."
+      ],
+      "sprint": "Sprint 10",
+      "milestone": "M2 — Fase 2: VAB 15 Piezas, Materiales Core y Producto 1.0",
+      "priority": "P0",
+      "estimate_hours": 18,
+      "story_points": 5,
+      "status": "Backlog",
+      "dependencies": ["EE-050"],
+      "labels": ["P0-critico", "fase-2", "area:qa-gate", "tipo:gate"]
+    },
+    {
+      "id": "EE-052",
+      "title": "[EE-052] [Épica Cap. 2] Rendezvous orbital, Docking físico en Jolt y diagonalización de tensor de inercia 3x3",
+      "description": "Épica post-1.0 (bloqueada hasta Go/No-Go #3): habilitar encuentros orbitales (Rendezvous) con indicadores de distancia/velocidad relativa en MapView/Navball, puertos de acoplamiento magnético/mecánico fusionando subgrafos en un único RigidBody3D compuesto al acoplar, y diagonalización completa del tensor de inercia 3x3 en SimCore para soportar estaciones espaciales y módulos lunares asimétricos (superando la limitación diagonal de RigidBody3D.Inertia).",
+      "acceptance_criteria": [
+        "Dos naves independientes pueden encontrarse en LLO (< 10 m) y acoplarse físicamente fusionando sus grafos sin explosiones en Jolt.",
+        "El tensor de inercia 3x3 diagonalizado en SimCore controla correctamente la actitud de estructuras asimétricas.",
+        "Permite arquitecturas de misión LOR (Lunar Orbit Rendezvous) y descenso de hábitats pesados de ~15 t."
+      ],
+      "sprint": "Sprint 11",
+      "milestone": "M3 — Cap. 2 / Fase 3: Docking, EVA, Propulsión Avanzada y Ensayos",
+      "priority": "P2",
+      "estimate_hours": 260,
+      "story_points": 21,
+      "status": "Backlog",
+      "dependencies": ["EE-051"],
+      "labels": ["P2-medio", "cap-2-fase-3", "area:fisica-jolt", "area:orbital", "tipo:epica"]
+    },
+    {
+      "id": "EE-053",
+      "title": "[EE-053] [Épica Cap. 2] Sistema de EVA (astronautas con jetpack RCS, transferencia y caminatas lunares)",
+      "description": "Épica post-1.0: implementar astronautas controlables en primera/tercera persona con jetpack RCS en microgravedad y locomoción en gravedad lunar (1,625 m/s²), consumo de oxígeno/batería de traje, transferencia entre módulos, toma de muestras de regolito y despliegue manual de instrumentos en superficie.",
+      "acceptance_criteria": [
+        "Un astronauta puede salir de la cápsula tanto en órbita como sobre el polo sur lunar y reingresar sin fallos de colisión.",
+        "El traje modela autonomía de O2/energía y exposición a radiación superficial.",
+        "Transición limpia de foco de Krakensbane entre nave y astronauta en EVA."
+      ],
+      "sprint": "Sprint 11",
+      "milestone": "M3 — Cap. 2 / Fase 3: Docking, EVA, Propulsión Avanzada y Ensayos",
+      "priority": "P2",
+      "estimate_hours": 200,
+      "story_points": 21,
+      "status": "Backlog",
+      "dependencies": ["EE-052"],
+      "labels": ["P2-medio", "cap-2-fase-3", "area:godot", "area:fisica-jolt", "tipo:epica"]
+    },
+    {
+      "id": "EE-054",
+      "title": "[EE-054] [Épica Cap. 2] Expansión a 5 propelentes (+Hipergólicos, +Methalox con criorefrigerador) y 5 ciclos de motor",
+      "description": "Épica post-1.0: completar la matriz aeroespacial del documento base añadiendo Hipergólicos (NTO/MMH almacenables sin boil-off, tóxicos, reinicios ilimitados) y Methalox (LOX/LCH4 con criorefrigerador compartido a 90 K y boil-off reducido con MLI), junto con los 5 ciclos de alimentación de motor (Alimentado por presión, Bomba eléctrica, Generador de gas, Ciclo expansor cerrado y Combustión escalonada / FFSC hasta 200-300 bar).",
+      "acceptance_criteria": [
+        "Cada familia de propelente y ciclo de motor refleja sus compromisos reales de presión de cámara, masa de tanque, Isp y potencia eléctrica de criorefrigeración.",
+        "Los motores FFSC/Expansor exigen requisitos metalúrgicos y de investigación específicos.",
+        "Catálogo del VAB y calculadora en vivo actualizados con las 5 familias y 5 ciclos."
+      ],
+      "sprint": "Sprint 12",
+      "milestone": "M3 — Cap. 2 / Fase 3: Docking, EVA, Propulsión Avanzada y Ensayos",
+      "priority": "P2",
+      "estimate_hours": 240,
+      "story_points": 21,
+      "status": "Backlog",
+      "dependencies": ["EE-051"],
+      "labels": ["P2-medio", "cap-2-fase-3", "area:materiales", "area:simcore", "tipo:epica"]
+    },
+    {
+      "id": "EE-055",
+      "title": "[EE-055] [Épica Cap. 2] Materiales avanzados: Trampa del titanio (Ti-6Al-4V), CFRP, Acero 316L, refractarios y TPS TUFROC/RCC",
+      "description": "Épica post-1.0: incorporar el árbol completo de materiales avanzados: Acero 316L para almacenaje prolongado de LH2 sin fragilización, Titanio Ti-6Al-4V modelando la 'trampa del titanio' (hidruros con H2 e incompatibilidad criogénica directa con LOX, ideal en soportes aislantes y COPV), CFRP IM7/8552 (límite epoxi 121 °C y barrera de microfisuras H2), aleaciones de tobera (Inconel 718/625, Haynes 230, Niobio C-103 con oxidación >400 °C en aire) y escudos reutilizables TUFROC y RCC.",
+      "acceptance_criteria": [
+        "Usar Ti-6Al-4V en un tanque criogénico LOX/LH2 o Niobio C-103 en atmósfera densa produce fallos físicos realistas documentados en telemetría.",
+        "TUFROC ofrece alternativa reutilizable 4x más ligera que RCC para vehículos avanzados.",
+        "Todos los materiales integrados en el VAB y en las reglas de compatibilidad."
+      ],
+      "sprint": "Sprint 12",
+      "milestone": "M3 — Cap. 2 / Fase 3: Docking, EVA, Propulsión Avanzada y Ensayos",
+      "priority": "P2",
+      "estimate_hours": 180,
+      "story_points": 13,
+      "status": "Backlog",
+      "dependencies": ["EE-054"],
+      "labels": ["P2-medio", "cap-2-fase-3", "area:materiales", "area:simcore", "tipo:epica"]
+    },
+    {
+      "id": "EE-056",
+      "title": "[EE-056] [Épica Cap. 2] Banco de ensayos estáticos y calificación física de materiales/motores",
+      "description": "Épica post-1.0: reemplazar desbloqueos abstractos por un banco de ensayos físicos reproducibles: pruebas criogénicas en tierra (detectando fracturas frágiles o fugas de H2), encendidos estáticos de calificación de ciclos de motor y cápsulas instrumentadas en reentrada suborbital/orbital para calificar nuevos TPS antes de certificarlos para tripulación.",
+      "acceptance_criteria": [
+        "El jugador puede montar tanques/motores en banco estático, ejecutar ciclos de presión/temperatura y recolectar datos de calificación.",
+        "Las fallas en banco muestran diagnósticos físicos específicos (fragilización H2, fatiga térmica, inestabilidad de combustión) sin perder tripulación.",
+        "Las certificaciones obtenidas habilitan el uso en misiones tripuladas."
+      ],
+      "sprint": "Sprint 12",
+      "milestone": "M3 — Cap. 2 / Fase 3: Docking, EVA, Propulsión Avanzada y Ensayos",
+      "priority": "P2",
+      "estimate_hours": 220,
+      "story_points": 21,
+      "status": "Backlog",
+      "dependencies": ["EE-054", "EE-055"],
+      "labels": ["P2-medio", "cap-2-fase-3", "area:materiales", "area:godot", "tipo:epica"]
+    },
+    {
+      "id": "EE-057",
+      "title": "[EE-057] [Épica Cap. 2] LunarBaseCatchUpSim (SimCore v2.0) con load shedding y hábitats inflables tipo TransHab",
+      "description": "Épica post-1.0: introducir LunarBaseCatchUpSim en SimCore v2.0 para simular de forma rápida y determinista el avance de múltiples bases lunares bajo Time Warp prolongado (incluyendo priorización automática de cargas eléctricas / load shedding ante caídas de energía) y el despliegue modular en superficie de hábitats inflables inspirados en TransHab (núcleo rígido + Nomex + vejigas herméticas + Kevlar + Nextel + MLI, >3x volumen presurizado por masa).",
+      "acceptance_criteria": [
+        "Simular 30 días lunares en Time Warp ejecuta LunarBaseCatchUpSim en < 20 ms sin perder eventos críticos (apagón, fin de O2, alerta SPE).",
+        "Los hábitats inflables se lanzan compactos, se despliegan en superficie y se conectan a la red de recursos/energía de la base.",
+        "El sistema de load shedding desconecta cargas industriales antes de comprometer soporte vital."
+      ],
+      "sprint": "Sprint 13",
+      "milestone": "M4 — Cap. 2 / Fase 4: Base Lunar, Energía, Radiación y ECLSS",
+      "priority": "P2",
+      "estimate_hours": 360,
+      "story_points": 21,
+      "status": "Backlog",
+      "dependencies": ["EE-052", "EE-053"],
+      "labels": ["P2-medio", "cap-2-fase-4", "area:base-lunar-isru", "area:simcore", "tipo:epica"]
+    },
+    {
+      "id": "EE-058",
+      "title": "[EE-058] [Épica Cap. 2] Red energética lunar: torres solares polares (2 m), wadis térmicos y reactor de fisión FSP 40 kW",
+      "description": "Épica post-1.0: simular el dilema energético lunar real (noche ecuatorial de ~350 h exigiendo 13,44 MWh a 40 kW vs crestas polares en Shackleton/C1 con 85,5-88% de iluminación anual y máx. 66 h de oscuridad elevando paneles a 2 m equivalentes). Implementar torres solares orientables conectadas al Horizon-Map en tiempo real, wadis térmicos de regolito sinterizado (~25 W/m² nocturnos) y reactor nuclear FSP/Kilopower de 40 kW eléctricos continuos durante 10 años con radiadores térmicos.",
+      "acceptance_criteria": [
+        "La generación solar de cada torre consulta el Horizon-Map real del terreno según altura de torre y posición solar instantánea.",
+        "Una base de 40 kW en el ecuador resulta inviable solo con baterías químicas, empujando orgánicamente hacia torres polares o reactor FSP 40 kW.",
+        "Los radiadores del reactor gestionan rechazo de calor en vacío y degradación por polvo."
+      ],
+      "sprint": "Sprint 13",
+      "milestone": "M4 — Cap. 2 / Fase 4: Base Lunar, Energía, Radiación y ECLSS",
+      "priority": "P2",
+      "estimate_hours": 320,
+      "story_points": 21,
+      "status": "Backlog",
+      "dependencies": ["EE-057", "EE-030"],
+      "labels": ["P2-medio", "cap-2-fase-4", "area:base-lunar-isru", "area:terreno-lola", "tipo:epica"]
+    },
+    {
+      "id": "EE-059",
+      "title": "[EE-059] [Épica Cap. 2] Dosimetría de radiación lunar (GCR 1.369 µSv/d, alertas SPE) y blindaje de regolito/agua",
+      "description": "Épica post-1.0: modelar la exposición radiológica por tripulante basada en las mediciones LND de Chang'e 4 (1.369 µSv/día GCR, ~380-500 mSv/año sin blindaje frente al límite profesional NASA de ~600 mSv) y tormentas solares SPE con alerta de 30 minutos exigiendo refugio en camisa de agua (5-7,6 cm, ~12 g/cm²) durante 72 horas. Modelar cobertura de hábitats con regolito (80 cm recomendados para estancias de meses hasta 2 m / ~300 g/cm² para base permanente, penalizando espesores intermedios por radiación secundaria).",
+      "acceptance_criteria": [
+        "Cada astronauta acumula dosis individual GCR/SPE según blindaje del hábitat o exposición en EVA.",
+        "Un evento SPE dispara alarma de 30 min y requiere refugiar a la tripulación durante 72 h para evitar dosis agudas.",
+        "Cubrir un módulo con regolito reduce progresivamente la dosis respetando la curva física de radiación secundaria."
+      ],
+      "sprint": "Sprint 14",
+      "milestone": "M4 — Cap. 2 / Fase 4: Base Lunar, Energía, Radiación y ECLSS",
+      "priority": "P2",
+      "estimate_hours": 300,
+      "story_points": 21,
+      "status": "Backlog",
+      "dependencies": ["EE-057"],
+      "labels": ["P2-medio", "cap-2-fase-4", "area:base-lunar-isru", "area:simcore", "tipo:epica"]
+    },
+    {
+      "id": "EE-060",
+      "title": "[EE-060] [Épica Cap. 2] Soporte vital cerrado (ECLSS NASA BVAD) Tiers 1-3: O2, CO2, H2O 98% BPA, Sabatier y Bosch",
+      "description": "Épica post-1.0: implementar la cadena completa de soporte vital basada en NASA BVAD (por astronauta/día: O2 0,82-0,89 kg + 0,011 kg fugas, CO2 1,04-1,08 kg, H2O 4,35 kg, alimentos 1,83-2,39 kg) evolucionando por 3 Tiers: Tier 1 Lazo Abierto (tanques + LiOH), Tier 2 Regenerativo ISS (OGA 3,57 kW, CDRA + Sabatier ~42-51% recuperación O2, destilación + BPA 98% recuperación H2O) y Tier 3 Base Avanzada (Reactor Bosch >75-100% con ensuciamiento de catalizador por carbono sólido + cultivos biorregenerativos con gestión de biomasa no comestible).",
+      "acceptance_criteria": [
+        "Los balances diarios de masa y potencia eléctrica coinciden con la tabla NASA BVAD y fallan de forma trazable si se corta la energía o falta reposición.",
+        "Migrar de Tier 1 a Tier 2 (BPA 98%) y Tier 3 (Bosch + ISRU) reduce drásticamente el tonelaje de reabastecimiento terrestre.",
+        "El reactor Bosch exige mantenimiento periódico de cartuchos de carbono sólido."
+      ],
+      "sprint": "Sprint 14",
+      "milestone": "M4 — Cap. 2 / Fase 4: Base Lunar, Energía, Radiación y ECLSS",
+      "priority": "P2",
+      "estimate_hours": 420,
+      "story_points": 21,
+      "status": "Backlog",
+      "dependencies": ["EE-057", "EE-058"],
+      "labels": ["P2-medio", "cap-2-fase-4", "area:base-lunar-isru", "area:simcore", "tipo:epica"]
+    },
+    {
+      "id": "EE-061",
+      "title": "[EE-061] [Épica Cap. 2] Rovers lunares con terramecánica de regolito y degradación por polvo electrostático/abrasivo",
+      "description": "Épica post-1.0: implementar rovers tripulados y robóticos (incluyendo operación térmica en cráteres PSR a 30 K) con modelo de terramecánica lunar (densidad aparente 1,53-1,63 g/cm³ creciente con profundidad, cohesión 0-0,34 kPa, fricción interna 35° ± 4°, deslizamiento en pendientes de cráteres) y mecánica de polvo abrasivo electrostático (degradación de paneles, radiadores y sellos; eyección por chorro de aterrizadores).",
+      "acceptance_criteria": [
+        "Los rovers responden de forma diferenciada a pendientes sueltas vs pistas pavimentadas con tracción y consumo eléctrico realistas.",
+        "Aterrizar demasiado cerca de la base sin pista sinterizada ensucia paneles solares y radiadores cercanos reduciendo su eficiencia.",
+        "Los rovers sobreviven noches/PSR mediante calentamiento por wadis térmicos o baterías/RTG."
+      ],
+      "sprint": "Sprint 15",
+      "milestone": "M5 — Cap. 2 / Fase 5: Rovers, Terramecánica, ISRU y Puerto Espacial",
+      "priority": "P3",
+      "estimate_hours": 360,
+      "story_points": 21,
+      "status": "Backlog",
+      "dependencies": ["EE-058"],
+      "labels": ["P3-bajo", "cap-2-fase-5", "area:base-lunar-isru", "area:fisica-jolt", "tipo:epica"]
+    },
+    {
+      "id": "EE-062",
+      "title": "[EE-062] [Épica Cap. 2] Excavación, sinterización solar 3D (1.050-1.300 °C) y hormigón geopolímero Lunamer",
+      "description": "Épica post-1.0: implementar maquinaria de movimiento de regolito, construcción de pistas de aterrizaje antipolvo y muros/bóvedas de blindaje mediante sinterización solar 3D (lente Fresnel, 1.050-1.300 °C, cero consumibles terrestres, <5 MPa inicial) y hormigón geopolímero Lunamer (98% regolito + 2% activador alcalino y fibra de basalto, alta resistencia a compresión >20-90 MPa y estabilidad frente a ciclos térmicos).",
+      "acceptance_criteria": [
+        "El jugador puede pavimentar pistas sinterizadas que eliminan el daño por eyección de polvo al aterrizar.",
+        "La fabricación de Lunamer exige importar solo ~2% de activador desde Tierra y permite levantar bóvedas permanentes de blindaje radiológico.",
+        "El recubrimiento de hábitats con regolito interactúa directamente con la dosimetría de EE-059."
+      ],
+      "sprint": "Sprint 15",
+      "milestone": "M5 — Cap. 2 / Fase 5: Rovers, Terramecánica, ISRU y Puerto Espacial",
+      "priority": "P3",
+      "estimate_hours": 340,
+      "story_points": 21,
+      "status": "Backlog",
+      "dependencies": ["EE-059", "EE-061"],
+      "labels": ["P3-bajo", "cap-2-fase-5", "area:base-lunar-isru", "area:terreno-lola", "tipo:epica"]
+    },
+    {
+      "id": "EE-063",
+      "title": "[EE-063] [Épica Cap. 2] Cadenas químicas ISRU: minería hielo PSR (30 K), ilmenita, carbotérmica, FFC-Cambridge y MOE",
+      "description": "Épica post-1.0: implementar las cinco cadenas industriales reales de producción in situ de agua, oxígeno y metales a partir del regolito lunar: extracción térmica de hielo en cráteres PSR a 30 K (~5,6% H2O tipo Cabeus), reducción de ilmenita con H2 (700-1.000 °C, ~1-2% rendimiento dependiente de veta), reducción carbotérmica con metano reciclado en tierras altas, electrólisis en sales fundidas FFC-Cambridge (~900 °C, CaCl2 -> O2 puro + aleaciones metálicas) y electrólisis de regolito fundido MOE (>1.500 °C, alto consumo térmico y desgaste de ánodos).",
+      "acceptance_criteria": [
+        "Cada planta ISRU modela con rigor consumo eléctrico/térmico, materia prima requerida, rendimiento másico y mantenimiento de consumibles/ánodos.",
+        "La minería PSR requiere logística robótica a 30 K y gran potencia para licuefacción de H2 (10-30 kW por 0,3 kg/h H2 frente a 1,2-4 kW por 2,2 kg/h LOX).",
+        "El O2 y H2O producidos alimentan tanto al ECLSS como a los tanques de propelente."
+      ],
+      "sprint": "Sprint 16",
+      "milestone": "M5 — Cap. 2 / Fase 5: Rovers, Terramecánica, ISRU y Puerto Espacial",
+      "priority": "P3",
+      "estimate_hours": 440,
+      "story_points": 21,
+      "status": "Backlog",
+      "dependencies": ["EE-060", "EE-061"],
+      "labels": ["P3-bajo", "cap-2-fase-5", "area:base-lunar-isru", "area:materiales", "tipo:epica"]
+    },
+    {
+      "id": "EE-064",
+      "title": "[EE-064] [Épica Cap. 2] Puerto Espacial Lunar autosuficiente: licuefacción, repostaje local y cierre logístico Tierra-Luna",
+      "description": "Épica post-1.0 que cierra la visión completa del documento original: infraestructura de puerto espacial sobre pista sinterizada con tanques criogénicos de superficie, plantas de licuefacción de LOX/LH2/LCH4, transferencia de propelente a aterrizadores reutilizables y manufactura básica con metales de FFC/MOE, rompiendo definitivamente la barrera de 167 t lanzadas desde Tierra por tonelada útil lunar.",
+      "acceptance_criteria": [
+        "Un aterrizador reutilizable puede aterrizar vacío en el puerto lunar, repostar propelente producido por ISRU y volver a LLO o Tierra.",
+        "Panel logístico global muestra el balance de autosuficiencia de la colonia (masa producida in situ vs masa importada de la Tierra).",
+        "Cierre de campaña de Capítulo 2 validado end-to-end."
+      ],
+      "sprint": "Sprint 16",
+      "milestone": "M5 — Cap. 2 / Fase 5: Rovers, Terramecánica, ISRU y Puerto Espacial",
+      "priority": "P3",
+      "estimate_hours": 360,
+      "story_points": 21,
+      "status": "Backlog",
+      "dependencies": ["EE-062", "EE-063"],
+      "labels": ["P3-bajo", "cap-2-fase-5", "area:base-lunar-isru", "area:qa-gate", "tipo:epica"]
+    }
+  ]
+}

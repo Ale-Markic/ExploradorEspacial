@@ -1,0 +1,724 @@
+﻿<#
+.SYNOPSIS
+    Sincroniza de forma 100 % idempotente el backlog de Explorador Espacial hacia GitHub
+    (repositorio, labels, milestones, issues, GitHub Project v2 con campos custom y push).
+
+.DESCRIPTION
+    Compatible con Windows PowerShell 5.1 y PowerShell 7+.
+    Lee docs/backlog/backlog.json en UTF-8 y sincroniza sin duplicar:
+      1. Verifica GitHub CLI (gh), autenticacion y scope 'project'.
+      2. Verifica remoto 'origin'; si no existe, crea el repositorio en GitHub.
+      3. Crea/actualiza todas las labels.
+      4. Crea/actualiza todos los milestones.
+      5. Crea/actualiza todos los issues emparejados por prefijo [EE-XXX].
+      6. Crea/reutiliza el GitHub Project v2, configura los campos custom
+         (Sprint, Prioridad, Estado, Estimacion), vincula cada issue y asigna sus campos.
+      7. Empuja la rama local actual hacia origin.
+
+.PARAMETER Visibility
+    Visibilidad del repositorio si se debe crear: 'private' (por defecto) o 'public'.
+
+.PARAMETER DryRun
+    Muestra exactamente las acciones que se ejecutarian sin modificar nada en GitHub ni hacer push.
+
+.PARAMETER BacklogPath
+    Ruta opcional al archivo backlog.json. Por defecto usa <repoRoot>\docs\backlog\backlog.json.
+
+.PARAMETER Owner
+    Usuario u organizacion de GitHub propietaria del repositorio/Project. Si se omite, se autodetecta.
+
+.EXAMPLE
+    powershell -ExecutionPolicy Bypass -File .\scripts\github\sync_to_github.ps1 -DryRun
+
+.EXAMPLE
+    powershell -ExecutionPolicy Bypass -File .\scripts\github\sync_to_github.ps1 -Visibility private
+#>
+[CmdletBinding()]
+param(
+    [ValidateSet("private", "public")]
+    [string]$Visibility = "private",
+
+    [switch]$DryRun,
+
+    [string]$BacklogPath = "",
+
+    [string]$Owner = ""
+)
+
+Set-StrictMode -Version Latest
+$ErrorActionPreference = "Stop"
+
+# Forzar salida UTF-8 en consola para acentos y simbolos (Delta-v, em-dash, etc.)
+try {
+    [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+} catch {
+    # Ignorar si el host no expone Console handle
+}
+
+function Write-Step {
+    param([string]$Message)
+    Write-Host ""
+    Write-Host "==> $Message" -ForegroundColor Cyan
+}
+
+function Write-Info {
+    param([string]$Message)
+    Write-Host "    $Message" -ForegroundColor Gray
+}
+
+function Write-Ok {
+    param([string]$Message)
+    Write-Host "    [OK] $Message" -ForegroundColor Green
+}
+
+function Write-Warn {
+    param([string]$Message)
+    Write-Host "    [WARN] $Message" -ForegroundColor Yellow
+}
+
+function Resolve-GhExecutable {
+    $cmd = Get-Command gh -ErrorAction SilentlyContinue
+    if ($null -ne $cmd) {
+        return $cmd.Source
+    }
+
+    $defaultPath = "C:\Program Files\GitHub CLI\gh.exe"
+    if (Test-Path $defaultPath) {
+        $ghDir = Split-Path -Parent $defaultPath
+        if ($env:Path -notlike "*$ghDir*") {
+            $env:Path = "$env:Path;$ghDir"
+        }
+        return $defaultPath
+    }
+
+    throw "No se encontro GitHub CLI ('gh'). Instalalo con: winget install --id GitHub.cli --silent --accept-package-agreements --accept-source-agreements"
+}
+
+function Invoke-Gh {
+    param(
+        [string]$GhExe,
+        [string[]]$Arguments,
+        [switch]$AllowFailure
+    )
+
+    $prevPreference = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+        $outputLines = & $GhExe @Arguments 2>&1
+        $exitCode = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $prevPreference
+    }
+
+    $outputText = ($outputLines | ForEach-Object { $_.ToString() }) -join "`n"
+    if (($exitCode -ne 0) -and (-not $AllowFailure)) {
+        throw "Error ejecutando 'gh $($Arguments -join ' ')' (exit $exitCode):`n$outputText"
+    }
+
+    return New-Object PSObject -Property @{
+        ExitCode = $exitCode
+        Output   = $outputText
+    }
+}
+
+function Write-Utf8NoBomTempFile {
+    param([string]$Content)
+    $tmpPath = [System.IO.Path]::GetTempFileName()
+    $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+    [System.IO.File]::WriteAllText($tmpPath, $Content, $utf8NoBom)
+    return $tmpPath
+}
+
+function Build-IssueBody {
+    param([PSObject]$Issue)
+
+    $depsText = "Ninguna"
+    if (($null -ne $Issue.dependencies) -and ($Issue.dependencies.Count -gt 0)) {
+        $depsText = ($Issue.dependencies -join ", ")
+    }
+
+    $lines = New-Object System.Collections.Generic.List[string]
+    $lines.Add("| Campo | Valor |")
+    $lines.Add("| :--- | :--- |")
+    $lines.Add("| **ID** | ``$($Issue.id)`` |")
+    $lines.Add("| **Sprint** | $($Issue.sprint) |")
+    $lines.Add("| **Prioridad** | $($Issue.priority) |")
+    $lines.Add("| **Estimación** | $($Issue.estimate_hours) h |")
+    $lines.Add("| **Story Points** | $($Issue.story_points) |")
+    $lines.Add("| **Estado inicial** | $($Issue.status) |")
+    $lines.Add("| **Dependencias** | $depsText |")
+    $lines.Add("")
+    $lines.Add("## Descripción")
+    $lines.Add("")
+    $lines.Add($Issue.description)
+    $lines.Add("")
+    $lines.Add("## Criterios de Aceptación")
+    $lines.Add("")
+    foreach ($ac in $Issue.acceptance_criteria) {
+        $lines.Add("- [ ] $ac")
+    }
+    $lines.Add("")
+    $lines.Add("---")
+    $lines.Add("_Sincronizado automáticamente desde ``docs/backlog/backlog.json`` mediante ``scripts/github/sync_to_github.ps1``._")
+
+    return ($lines -join "`n")
+}
+
+function Get-RepoFullNameFromRemote {
+    param([string]$RemoteUrl)
+
+    if ($RemoteUrl -match "github\.com[:/](?<owner>[^/]+)/(?<repo>[^/\.]+)(\.git)?$") {
+        return "$($Matches['owner'])/$($Matches['repo'])"
+    }
+    return ""
+}
+
+function Get-IssueIdPrefix {
+    param([string]$Title)
+    if ($Title -match "^\[(EE-\d+)\]") {
+        return $Matches[1]
+    }
+    return ""
+}
+
+# ==============================================================================
+# 1. Resolver rutas y cargar backlog.json en UTF-8
+# ==============================================================================
+Write-Step "Cargando configuración y backlog.json"
+
+$scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+$repoRoot = (Resolve-Path (Join-Path $scriptDir "..\..")).Path
+
+if ([string]::IsNullOrWhiteSpace($BacklogPath)) {
+    $BacklogPath = Join-Path $repoRoot "docs\backlog\backlog.json"
+}
+
+if (-not (Test-Path $BacklogPath)) {
+    throw "No se encontro el archivo de backlog en: $BacklogPath"
+}
+
+$rawJson = [System.IO.File]::ReadAllText($BacklogPath, [System.Text.Encoding]::UTF8)
+$backlog = $rawJson | ConvertFrom-Json
+
+$repoName = $backlog.project.repo_name
+$projectTitle = $backlog.project.project_title
+$labels = @($backlog.labels)
+$milestones = @($backlog.milestones)
+$projectFields = @($backlog.project_fields)
+$issues = @($backlog.issues)
+
+Write-Ok "Backlog cargado: $($labels.Count) labels, $($milestones.Count) milestones, $($issues.Count) issues, $($projectFields.Count) campos de Project."
+if ($DryRun) {
+    Write-Warn "MODO DRY-RUN ACTIVO: no se realizarán cambios en GitHub ni git push."
+}
+
+# ==============================================================================
+# 2. Verificar GitHub CLI (gh), autenticacion y scope 'project'
+# ==============================================================================
+Write-Step "Verificando GitHub CLI (gh), autenticación y scope 'project'"
+
+$ghExe = Resolve-GhExecutable
+$verResult = Invoke-Gh -GhExe $ghExe -Arguments @("--version")
+$ghFirstLine = ($verResult.Output -split "`n")[0]
+Write-Ok "Detectado: $ghFirstLine ($ghExe)"
+
+$authResult = Invoke-Gh -GhExe $ghExe -Arguments @("auth", "status") -AllowFailure
+$isAuthenticated = ($authResult.ExitCode -eq 0)
+$hasProjectScope = $false
+
+if ($isAuthenticated) {
+    if ($authResult.Output -match "(?i)\bproject\b") {
+        $hasProjectScope = $true
+    }
+}
+
+if (-not $isAuthenticated) {
+    $msg = "GitHub CLI no está autenticado. Ejecutá manualmente:`n  gh auth login -s project"
+    if ($DryRun) {
+        Write-Warn "$msg"
+        Write-Info "[DRY-RUN] Continuando simulación offline del plan completo..."
+    } else {
+        throw $msg
+    }
+} elseif (-not $hasProjectScope) {
+    $msg = "La sesión de GitHub CLI no incluye el scope 'project' requerido para GitHub Projects v2.`nEjecutá manualmente:`n  gh auth refresh -s project`n(o autenticá desde cero con: gh auth login -s project)"
+    if ($DryRun) {
+        Write-Warn "$msg"
+        Write-Info "[DRY-RUN] Continuando simulación offline del plan completo..."
+    } else {
+        throw $msg
+    }
+} else {
+    Write-Ok "Autenticación activa con scope 'project' verificado."
+}
+
+# ==============================================================================
+# 3. Verificar repositorio Git local, remoto 'origin' y owner
+# ==============================================================================
+Write-Step "Verificando repositorio Git local y remoto 'origin'"
+
+Push-Location $repoRoot
+try {
+    $prevErr = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    $isGitRepo = (& git rev-parse --is-inside-work-tree 2>$null)
+    $currentBranch = (& git rev-parse --abbrev-ref HEAD 2>$null)
+    $originUrl = (& git remote get-url origin 2>$null)
+    $originExit = $LASTEXITCODE
+    $ErrorActionPreference = $prevErr
+
+    if ($isGitRepo -ne "true") {
+        throw "La carpeta '$repoRoot' no es un repositorio Git. Inicializalo con 'git init -b main'."
+    }
+    if ([string]::IsNullOrWhiteSpace($currentBranch) -or ($currentBranch -eq "HEAD")) {
+        $currentBranch = $backlog.project.default_branch
+    }
+    Write-Ok "Repositorio Git local activo en rama '$currentBranch'."
+
+    $hasOrigin = (($originExit -eq 0) -and (-not [string]::IsNullOrWhiteSpace($originUrl)))
+    $repoFullName = ""
+
+    if ($hasOrigin) {
+        Write-Ok "Remoto 'origin' existente: $originUrl"
+        $repoFullName = Get-RepoFullNameFromRemote -RemoteUrl $originUrl
+    }
+
+    if ([string]::IsNullOrWhiteSpace($Owner)) {
+        if (-not [string]::IsNullOrWhiteSpace($repoFullName)) {
+            $Owner = ($repoFullName -split "/")[0]
+        } elseif ($isAuthenticated) {
+            $ownerRes = Invoke-Gh -GhExe $ghExe -Arguments @("api", "user", "--jq", ".login")
+            $Owner = $ownerRes.Output.Trim()
+        } else {
+            $Owner = "<TU_USUARIO_GITHUB>"
+        }
+    }
+
+    if ([string]::IsNullOrWhiteSpace($repoFullName)) {
+        $repoFullName = "$Owner/$repoName"
+    }
+
+    if (-not $hasOrigin) {
+        if ($DryRun) {
+            Write-Info "[DRY-RUN] Crearía repositorio: gh repo create $repoName --$Visibility --source=. --remote=origin"
+        } else {
+            Write-Info "Creando repositorio remoto '$repoFullName' (--$Visibility)..."
+            $null = Invoke-Gh -GhExe $ghExe -Arguments @("repo", "create", $repoName, "--$Visibility", "--source=.", "--remote=origin")
+            $originUrl = (& git remote get-url origin 2>$null)
+            $detectedFull = Get-RepoFullNameFromRemote -RemoteUrl $originUrl
+            if (-not [string]::IsNullOrWhiteSpace($detectedFull)) {
+                $repoFullName = $detectedFull
+                $Owner = ($repoFullName -split "/")[0]
+            }
+            Write-Ok "Repositorio creado y remoto 'origin' configurado: $repoFullName"
+        }
+    }
+
+    # ==========================================================================
+    # 4. Sincronizar Labels (idempotente)
+    # ==========================================================================
+    Write-Step "Sincronizando Labels ($($labels.Count) definidas)"
+
+    $existingLabels = @{}
+    if ($isAuthenticated -and (-not $DryRun -or $hasOrigin)) {
+        $lblRes = Invoke-Gh -GhExe $ghExe -Arguments @("label", "list", "--repo", $repoFullName, "--json", "name,color,description", "--limit", "500") -AllowFailure
+        if (($lblRes.ExitCode -eq 0) -and (-not [string]::IsNullOrWhiteSpace($lblRes.Output))) {
+            $parsedLabels = $lblRes.Output | ConvertFrom-Json
+            foreach ($el in @($parsedLabels)) {
+                $existingLabels[$el.name] = $el
+            }
+        }
+    }
+
+    $lblCreated = 0
+    $lblUpdated = 0
+    foreach ($lbl in $labels) {
+        $exists = $existingLabels.ContainsKey($lbl.name)
+        if ($DryRun) {
+            if ($exists) {
+                $lblUpdated++
+            } else {
+                $lblCreated++
+            }
+        } else {
+            $null = Invoke-Gh -GhExe $ghExe -Arguments @(
+                "label", "create", $lbl.name,
+                "--repo", $repoFullName,
+                "--color", $lbl.color,
+                "--description", $lbl.description,
+                "--force"
+            )
+            if ($exists) { $lblUpdated++ } else { $lblCreated++ }
+        }
+    }
+
+    if ($DryRun) {
+        Write-Info "[DRY-RUN] Labels planificadas: $lblCreated a crear, $lblUpdated a actualizar."
+    } else {
+        Write-Ok "Labels sincronizadas: $lblCreated creadas, $lblUpdated actualizadas."
+    }
+
+    # ==========================================================================
+    # 5. Sincronizar Milestones (idempotente)
+    # ==========================================================================
+    Write-Step "Sincronizando Milestones ($($milestones.Count) definidos)"
+
+    $existingMilestones = @{}
+    if ($isAuthenticated -and (-not $DryRun -or $hasOrigin)) {
+        $msRes = Invoke-Gh -GhExe $ghExe -Arguments @("api", "repos/$repoFullName/milestones?state=all&per_page=100") -AllowFailure
+        if (($msRes.ExitCode -eq 0) -and (-not [string]::IsNullOrWhiteSpace($msRes.Output))) {
+            $parsedMs = $msRes.Output | ConvertFrom-Json
+            foreach ($em in @($parsedMs)) {
+                $existingMilestones[$em.title] = $em
+            }
+        }
+    }
+
+    $msCreated = 0
+    $msUpdated = 0
+    foreach ($ms in $milestones) {
+        $msDesc = "$($ms.description)`n`nRango estimado: $($ms.target_hours_range) (Planificado: $($ms.planned_hours) h)`nCriterio de salida: $($ms.exit_gate)"
+        $exists = $existingMilestones.ContainsKey($ms.title)
+
+        if ($DryRun) {
+            if ($exists) {
+                Write-Info "[DRY-RUN] [UPDATE] Milestone: $($ms.title)"
+                $msUpdated++
+            } else {
+                Write-Info "[DRY-RUN] [CREATE] Milestone: $($ms.title)"
+                $msCreated++
+            }
+        } else {
+            if ($exists) {
+                $msNum = $existingMilestones[$ms.title].number
+                $null = Invoke-Gh -GhExe $ghExe -Arguments @(
+                    "api", "--method", "PATCH", "repos/$repoFullName/milestones/$msNum",
+                    "-f", "title=$($ms.title)",
+                    "-f", "description=$msDesc"
+                )
+                $msUpdated++
+            } else {
+                $null = Invoke-Gh -GhExe $ghExe -Arguments @(
+                    "api", "--method", "POST", "repos/$repoFullName/milestones",
+                    "-f", "title=$($ms.title)",
+                    "-f", "description=$msDesc"
+                )
+                $msCreated++
+            }
+        }
+    }
+
+    if ($DryRun) {
+        Write-Info "[DRY-RUN] Milestones planificados: $msCreated a crear, $msUpdated a actualizar."
+    } else {
+        Write-Ok "Milestones sincronizados: $msCreated creados, $msUpdated actualizados."
+    }
+
+    # ==========================================================================
+    # 6. Sincronizar Issues (idempotente por prefijo [EE-XXX])
+    # ==========================================================================
+    Write-Step "Sincronizando Issues ($($issues.Count) definidos)"
+
+    $existingIssuesById = @{}
+    $existingIssuesByTitle = @{}
+    if ($isAuthenticated -and (-not $DryRun -or $hasOrigin)) {
+        $issListRes = Invoke-Gh -GhExe $ghExe -Arguments @("issue", "list", "--repo", $repoFullName, "--state", "all", "--json", "number,title,url,state", "--limit", "500") -AllowFailure
+        if (($issListRes.ExitCode -eq 0) -and (-not [string]::IsNullOrWhiteSpace($issListRes.Output))) {
+            $parsedIssues = $issListRes.Output | ConvertFrom-Json
+            foreach ($ei in @($parsedIssues)) {
+                $existingIssuesByTitle[$ei.title] = $ei
+                $prefix = Get-IssueIdPrefix -Title $ei.title
+                if (-not [string]::IsNullOrWhiteSpace($prefix)) {
+                    $existingIssuesById[$prefix] = $ei
+                }
+            }
+        }
+    }
+
+    $syncedIssues = New-Object System.Collections.Generic.List[PSObject]
+    $issCreated = 0
+    $issUpdated = 0
+
+    foreach ($iss in $issues) {
+        $existing = $null
+        if ($existingIssuesById.ContainsKey($iss.id)) {
+            $existing = $existingIssuesById[$iss.id]
+        } elseif ($existingIssuesByTitle.ContainsKey($iss.title)) {
+            $existing = $existingIssuesByTitle[$iss.title]
+        }
+
+        $bodyText = Build-IssueBody -Issue $iss
+
+        if ($DryRun) {
+            $simulatedUrl = "https://github.com/$repoFullName/issues/$($iss.id)"
+            if ($null -ne $existing) {
+                $simulatedUrl = $existing.url
+                $issUpdated++
+            } else {
+                $issCreated++
+            }
+            $syncedIssues.Add((New-Object PSObject -Property @{
+                Issue = $iss
+                Url   = $simulatedUrl
+            }))
+        } else {
+            $tmpBody = Write-Utf8NoBomTempFile -Content $bodyText
+            try {
+                $issueUrl = ""
+                if ($null -ne $existing) {
+                    $editArgs = New-Object System.Collections.Generic.List[string]
+                    $editArgs.Add("issue")
+                    $editArgs.Add("edit")
+                    $editArgs.Add([string]$existing.number)
+                    $editArgs.Add("--repo")
+                    $editArgs.Add($repoFullName)
+                    $editArgs.Add("--title")
+                    $editArgs.Add($iss.title)
+                    $editArgs.Add("--body-file")
+                    $editArgs.Add($tmpBody)
+                    $editArgs.Add("--milestone")
+                    $editArgs.Add($iss.milestone)
+                    foreach ($l in @($iss.labels)) {
+                        $editArgs.Add("--add-label")
+                        $editArgs.Add($l)
+                    }
+                    $null = Invoke-Gh -GhExe $ghExe -Arguments ($editArgs.ToArray())
+                    $issueUrl = $existing.url
+                    $issUpdated++
+                } else {
+                    $createArgs = New-Object System.Collections.Generic.List[string]
+                    $createArgs.Add("issue")
+                    $createArgs.Add("create")
+                    $createArgs.Add("--repo")
+                    $createArgs.Add($repoFullName)
+                    $createArgs.Add("--title")
+                    $createArgs.Add($iss.title)
+                    $createArgs.Add("--body-file")
+                    $createArgs.Add($tmpBody)
+                    $createArgs.Add("--milestone")
+                    $createArgs.Add($iss.milestone)
+                    foreach ($l in @($iss.labels)) {
+                        $createArgs.Add("--label")
+                        $createArgs.Add($l)
+                    }
+                    $createRes = Invoke-Gh -GhExe $ghExe -Arguments ($createArgs.ToArray())
+                    $issueUrl = ($createRes.Output -split "`n" | Where-Object { $_ -match "^https://" } | Select-Object -Last 1).Trim()
+                    $issCreated++
+                }
+
+                $syncedIssues.Add((New-Object PSObject -Property @{
+                    Issue = $iss
+                    Url   = $issueUrl
+                }))
+            } finally {
+                if (Test-Path $tmpBody) {
+                    Remove-Item $tmpBody -Force -ErrorAction SilentlyContinue
+                }
+            }
+        }
+    }
+
+    if ($DryRun) {
+        Write-Info "[DRY-RUN] Issues planificados: $issCreated a crear, $issUpdated a actualizar (ejemplo cuerpo verificado para $($issues[0].id)..$($issues[$issues.Count - 1].id))."
+    } else {
+        Write-Ok "Issues sincronizados: $issCreated creados, $issUpdated actualizados."
+    }
+
+    # ==========================================================================
+    # 7. Sincronizar GitHub Project v2, campos custom y vinculacion de items
+    # ==========================================================================
+    Write-Step "Sincronizando GitHub Project v2 ('$projectTitle')"
+
+    $projectNumber = 0
+    $projectId = ""
+    $projectUrl = "https://github.com/users/$Owner/projects/<NEW>"
+
+    if ($DryRun) {
+        Write-Info "[DRY-RUN] Buscaría o crearía Project v2 '$projectTitle' bajo owner '$Owner'."
+        foreach ($pf in $projectFields) {
+            if ($pf.data_type -eq "SINGLE_SELECT") {
+                Write-Info "[DRY-RUN] Campo SINGLE_SELECT '$($pf.name)' con $($pf.options.Count) opciones."
+            } else {
+                Write-Info "[DRY-RUN] Campo $($pf.data_type) '$($pf.name)'."
+            }
+        }
+        Write-Info "[DRY-RUN] Vincularía $($syncedIssues.Count) issues al Project y asignaría Sprint, Prioridad, Estado y Estimación."
+    } else {
+        $projListRes = Invoke-Gh -GhExe $ghExe -Arguments @("project", "list", "--owner", $Owner, "--format", "json", "--limit", "100")
+        $projListObj = $projListRes.Output | ConvertFrom-Json
+        $existingProj = $null
+        if ($null -ne $projListObj.projects) {
+            foreach ($p in @($projListObj.projects)) {
+                if ($p.title -eq $projectTitle) {
+                    $existingProj = $p
+                    break
+                }
+            }
+        }
+
+        if ($null -ne $existingProj) {
+            $projectNumber = [int]$existingProj.number
+            $projectId = $existingProj.id
+            $projectUrl = $existingProj.url
+            Write-Ok "Project existente reutilizado (#$projectNumber): $projectUrl"
+        } else {
+            $createProjRes = Invoke-Gh -GhExe $ghExe -Arguments @("project", "create", "--owner", $Owner, "--title", $projectTitle, "--format", "json")
+            $createdProj = $createProjRes.Output | ConvertFrom-Json
+            $projectNumber = [int]$createdProj.number
+            $projectId = $createdProj.id
+            $projectUrl = $createdProj.url
+            Write-Ok "Project creado (#$projectNumber): $projectUrl"
+        }
+
+        # Listar campos actuales y crear los que falten
+        $fieldListRes = Invoke-Gh -GhExe $ghExe -Arguments @("project", "field-list", [string]$projectNumber, "--owner", $Owner, "--format", "json")
+        $fieldListObj = $fieldListRes.Output | ConvertFrom-Json
+        $existingFieldsByName = @{}
+        if ($null -ne $fieldListObj.fields) {
+            foreach ($ef in @($fieldListObj.fields)) {
+                $existingFieldsByName[$ef.name] = $ef
+            }
+        }
+
+        foreach ($pf in $projectFields) {
+            if (-not $existingFieldsByName.ContainsKey($pf.name)) {
+                if ($pf.data_type -eq "SINGLE_SELECT") {
+                    $optsCsv = ($pf.options -join ",")
+                    $null = Invoke-Gh -GhExe $ghExe -Arguments @(
+                        "project", "field-create", [string]$projectNumber,
+                        "--owner", $Owner,
+                        "--name", $pf.name,
+                        "--data-type", "SINGLE_SELECT",
+                        "--single-select-options", $optsCsv
+                    )
+                } else {
+                    $null = Invoke-Gh -GhExe $ghExe -Arguments @(
+                        "project", "field-create", [string]$projectNumber,
+                        "--owner", $Owner,
+                        "--name", $pf.name,
+                        "--data-type", $pf.data_type
+                    )
+                }
+                Write-Ok "Campo custom creado: '$($pf.name)' ($($pf.data_type))."
+            } else {
+                Write-Info "Campo existente reutilizado: '$($pf.name)'."
+            }
+        }
+
+        # Releer campos con IDs de campo y opciones actualizados
+        $fieldListRes = Invoke-Gh -GhExe $ghExe -Arguments @("project", "field-list", [string]$projectNumber, "--owner", $Owner, "--format", "json")
+        $fieldListObj = $fieldListRes.Output | ConvertFrom-Json
+        $fieldsMap = @{}
+        foreach ($ef in @($fieldListObj.fields)) {
+            $optMap = @{}
+            if ($null -ne ($ef.PSObject.Properties["options"])) {
+                foreach ($opt in @($ef.options)) {
+                    $optMap[$opt.name] = $opt.id
+                }
+            }
+            $fieldsMap[$ef.name] = New-Object PSObject -Property @{
+                Id      = $ef.id
+                Options = $optMap
+            }
+        }
+
+        # Listar items ya presentes en el Project para evitar duplicados
+        $itemListRes = Invoke-Gh -GhExe $ghExe -Arguments @("project", "item-list", [string]$projectNumber, "--owner", $Owner, "--limit", "500", "--format", "json")
+        $itemListObj = $itemListRes.Output | ConvertFrom-Json
+        $existingItemsByUrl = @{}
+        if ($null -ne $itemListObj.items) {
+            foreach ($it in @($itemListObj.items)) {
+                if (($null -ne $it.content) -and (-not [string]::IsNullOrWhiteSpace($it.content.url))) {
+                    $existingItemsByUrl[$it.content.url] = $it.id
+                }
+            }
+        }
+
+        $itemsAdded = 0
+        $itemsUpdated = 0
+        foreach ($entry in $syncedIssues) {
+            $iss = $entry.Issue
+            $issUrl = $entry.Url
+            if ([string]::IsNullOrWhiteSpace($issUrl)) {
+                Write-Warn "Issue $($iss.id) sin URL resuelta; omitiendo vinculación a Project."
+                continue
+            }
+
+            $itemId = ""
+            if ($existingItemsByUrl.ContainsKey($issUrl)) {
+                $itemId = $existingItemsByUrl[$issUrl]
+                $itemsUpdated++
+            } else {
+                $addRes = Invoke-Gh -GhExe $ghExe -Arguments @("project", "item-add", [string]$projectNumber, "--owner", $Owner, "--url", $issUrl, "--format", "json")
+                $addedObj = $addRes.Output | ConvertFrom-Json
+                $itemId = $addedObj.id
+                $itemsAdded++
+            }
+
+            # Asignar los 4 campos custom (Sprint, Prioridad, Estado, Estimación)
+            $singleSelectPairs = @(
+                @{ Field = "Sprint"; Value = $iss.sprint },
+                @{ Field = "Prioridad"; Value = $iss.priority },
+                @{ Field = "Estado"; Value = $iss.status }
+            )
+
+            foreach ($pair in $singleSelectPairs) {
+                $fname = $pair.Field
+                $fval = $pair.Value
+                if ($fieldsMap.ContainsKey($fname) -and $fieldsMap[$fname].Options.ContainsKey($fval)) {
+                    $null = Invoke-Gh -GhExe $ghExe -Arguments @(
+                        "project", "item-edit",
+                        "--id", $itemId,
+                        "--project-id", $projectId,
+                        "--field-id", $fieldsMap[$fname].Id,
+                        "--single-select-option-id", $fieldsMap[$fname].Options[$fval]
+                    )
+                } else {
+                    Write-Warn "Opción '$fval' no encontrada en campo '$fname' para $($iss.id)."
+                }
+            }
+
+            $numberFieldDef = $projectFields | Where-Object { $_.data_type -eq "NUMBER" } | Select-Object -First 1
+            if (($null -ne $numberFieldDef) -and ($fieldsMap.ContainsKey($numberFieldDef.name))) {
+                $null = Invoke-Gh -GhExe $ghExe -Arguments @(
+                    "project", "item-edit",
+                    "--id", $itemId,
+                    "--project-id", $projectId,
+                    "--field-id", $fieldsMap[$numberFieldDef.name].Id,
+                    "--number", [string]$iss.estimate_hours
+                )
+            }
+        }
+
+        Write-Ok "Items del Project sincronizados: $itemsAdded vinculados nuevos, $itemsUpdated actualizados."
+    }
+
+    # ==========================================================================
+    # 8. Push de la rama local a origin
+    # ==========================================================================
+    Write-Step "Empujando rama '$currentBranch' hacia 'origin'"
+
+    if ($DryRun) {
+        Write-Info "[DRY-RUN] Ejecutaría: git push -u origin $currentBranch"
+    } else {
+        $prevErr = $ErrorActionPreference
+        $ErrorActionPreference = "Continue"
+        $pushOut = & git push -u origin $currentBranch 2>&1
+        $pushExit = $LASTEXITCODE
+        $ErrorActionPreference = $prevErr
+        if ($pushExit -ne 0) {
+            throw "Error ejecutando 'git push -u origin $currentBranch':`n$($pushOut -join "`n")"
+        }
+        Write-Ok "Rama '$currentBranch' sincronizada en origin."
+    }
+
+    # ==========================================================================
+    # 9. Resumen final
+    # ==========================================================================
+    Write-Step "Resumen Final"
+    Write-Ok "Repositorio: https://github.com/$repoFullName"
+    Write-Ok "Project v2:  $projectUrl"
+    Write-Ok "Totales:     $($labels.Count) labels | $($milestones.Count) milestones | $($issues.Count) issues"
+} finally {
+    Pop-Location
+}
